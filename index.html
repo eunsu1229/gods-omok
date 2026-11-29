@@ -1191,7 +1191,6 @@ function place(gx,gy){
  if(threat>0){if(big)sfx('big');vib(big?[30,40,30]:20);if(big)shake()}
  if(p.nogain>0)gain=0;
  var before=p.en,cs=T[p.god].cost;p.en=Math.min(10,p.en+gain);
- if(p.en>before)ptext(gx,gy,'+'+(p.en-before),'#e9b949');
  if(before<cs&&p.en>=cs){setTimeout(function(){toast(GODS[p.god].skill+' 준비 완료');sfx('ready')},400)}
  var w=checkWin(me);
  updateUI();
@@ -1472,8 +1471,343 @@ function onCell(gx,gy){
  if(q){toast('이미 돌이 있다');return}
  if(S.placesLeft>0){if(S.usedSkill&&makesFive(gx,gy,S.cur)){toast('능력을 쓴 턴에는 바로 끝낼 수 없다');return}S.psel=[gx,gy];sfx('sel');renderBars()}
 }
+/* ===== AI v2: light board / search / skill judgement ===== */
+var NN=N*N,AW=[],ACW=[],AWV=[0,1,6,40,600,5000],AHH=[1,8,45,300,100000],AHH2=[0,7,40,270,20000],WINV=100000;
+(function(){var i,d,x,y,k,w,id,dx,dy;for(i=0;i<NN;i++)ACW.push([]);
+ for(d=0;d<4;d++){dx=DIRS[d][0];dy=DIRS[d][1];
+  for(y=0;y<N;y++)for(x=0;x<N;x++){var ex=x+dx*4,ey=y+dy*4;if(ex<0||ey<0||ex>=N||ey>=N)continue;
+   w=[];for(k=0;k<5;k++)w.push((y+dy*k)*N+x+dx*k);id=AW.length;AW.push(w);for(k=0;k<5;k++)ACW[w[k]].push(id)}}})();
+var LB={B:new Int8Array(NN),c0:new Int8Array(AW.length),c1:new Int8Array(AW.length),bk:new Int8Array(AW.length),nr:new Int16Array(NN),sc:0,nf:[0,0],nt:[0,0],five:[0,0],log:[]};
+var AI2={win:400,mw:150,mb:20,mc:10,me:0,dl:0,nodes:0,out:false,nf5:0,oppLeft:1,myLast:0,vn:0,vcap:80,maxD:5,budget:420,K:[16,10,8,6,5,4,4,4],
+ st:{moves:0,depth:[],ms:[],nodes:[],skill:{},skMs:[],last:null,vcfWin:0,errors:0}};
+function nowMs(){try{return performance.now()}catch(e){return Date.now()}}
+function wApply(w,s){var L=LB;if(L.bk[w]>0)return;var a=L.c0[w],b=L.c1[w];
+ if(a>0&&b===0){L.sc+=s*AWV[a];if(a===4)L.nf[0]+=s;else if(a===3)L.nt[0]+=s;else if(a===5)L.five[0]+=s}
+ else if(b>0&&a===0){L.sc-=s*AWV[b];if(b===4)L.nf[1]+=s;else if(b===3)L.nt[1]+=s;else if(b===5)L.five[1]+=s}}
+function lbSet(i,v){var L=LB,B=L.B,o=B[i];if(o===v)return;var ws=ACW[i],k,w;
+ for(k=0;k<ws.length;k++)wApply(ws[k],-1);
+ for(k=0;k<ws.length;k++){w=ws[k];if(o===1)L.c0[w]--;else if(o===2)L.c1[w]--;else if(o===3)L.bk[w]--;
+  if(v===1)L.c0[w]++;else if(v===2)L.c1[w]++;else if(v===3)L.bk[w]++}
+ for(k=0;k<ws.length;k++)wApply(ws[k],1);
+ B[i]=v;
+ var os=(o===1||o===2),ns=(v===1||v===2);
+ if(os!==ns){var dd=ns?1:-1,x=i%N,y=(i/N)|0,dx,dy,nx,ny;
+  for(dy=-2;dy<=2;dy++)for(dx=-2;dx<=2;dx++){nx=x+dx;ny=y+dy;if(nx>=0&&ny>=0&&nx<N&&ny<N)L.nr[ny*N+nx]+=dd}}}
+function lbBuild(){var L=LB,i,q;L.B.fill(0);L.c0.fill(0);L.c1.fill(0);L.bk.fill(0);L.nr.fill(0);L.sc=0;L.nf=[0,0];L.nt=[0,0];L.five=[0,0];L.log.length=0;
+ for(i=0;i<NN;i++){q=S.grid[(i/N)|0][i%N];if(q)lbSet(i,q.tomb?3:q.c+1)}}
+function evOf(p){return p===0?LB.sc:-LB.sc}
+function mv(i,v){LB.log.push(i,LB.B[i]);lbSet(i,v)}
+function roll(n){while(LB.log.length>n){var o=LB.log.pop(),i=LB.log.pop();lbSet(i,o)}}
+function comp(p){var r=[],L=LB,ca=p?L.c1:L.c0,cb=p?L.c0:L.c1,w,a,k;if(L.nf[p]<=0)return r;
+ for(w=0;w<AW.length;w++){if(ca[w]===4&&cb[w]===0&&L.bk[w]===0){a=AW[w];for(k=0;k<5;k++)if(L.B[a[k]]===0){if(r.indexOf(a[k])<0)r.push(a[k]);break}}}
+ return r}
+function cellH(i,p){var L=LB,ca=p?L.c1:L.c0,cb=p?L.c0:L.c1,ws=ACW[i],s=0,k,w,a,b;
+ for(k=0;k<ws.length;k++){w=ws[k];if(L.bk[w]>0)continue;a=ca[w];b=cb[w];if(b===0)s+=AHH[a];else if(a===0)s+=AHH2[b]}
+ return s}
+function sVal(i,p){var L=LB,ca=p?L.c1:L.c0,cb=p?L.c0:L.c1,ws=ACW[i],s=0,k,w;
+ for(k=0;k<ws.length;k++){w=ws[k];if(L.bk[w]===0&&cb[w]===0)s+=AWV[ca[w]]}return s}
+function genC(p,K){var L=LB,B=L.B,top=[],i,h,j,x,y,any=false;
+ for(i=0;i<NN;i++){if(B[i]!==0||L.nr[i]<=0)continue;any=true;x=i%N;y=(i/N)|0;
+  h=cellH(i,p)+(7-Math.max(Math.abs(x-7),Math.abs(y-7)));
+  if(top.length<K||h>top[top.length-1][1]){top.push([i,h]);j=top.length-1;while(j>0&&top[j-1][1]<h){top[j]=top[j-1];j--}top[j]=[i,h];if(top.length>K)top.pop()}}
+ if(!any)return B[112]===0?[112]:[];
+ return top.map(function(e){return e[0]})}
+/* VCF: continuous fours -> forced win (also counts open four / double four) */
+function vcf(att,dep,root){
+ var L=LB,def=1-att,ca=att?L.c1:L.c0,cb=att?L.c0:L.c1,cells=[],w,k,a,c,i,win,cs,bc;
+ if(dep<=0||AI2.vn>AI2.vcap||L.nf[def]>0)return 0;AI2.vn++;if((AI2.vn&31)===0&&AI2.dl&&nowMs()>AI2.dl+60)return 0;
+ for(w=0;w<AW.length;w++){if(ca[w]===3&&cb[w]===0&&L.bk[w]===0){a=AW[w];for(k=0;k<5;k++){c=a[k];if(L.B[c]===0&&cells.indexOf(c)<0)cells.push(c)}}}
+ if(cells.length>8)cells=cells.map(function(c){return[c,cellH(c,att)]}).sort(function(x,y){return y[1]-x[1]}).slice(0,8).map(function(e){return e[0]});
+ for(i=0;i<cells.length;i++){c=cells[i];lbSet(c,att+1);win=false;
+  if(L.five[att]>0)win=true;
+  else{cs=comp(att);
+   if(cs.length>=2)win=true;
+   else if(cs.length===1&&L.nf[def]===0){bc=cs[0];lbSet(bc,def+1);
+    if(L.five[def]===0&&L.nf[def]===0)win=!!vcf(att,dep-1,false);
+    lbSet(bc,0)}}
+  lbSet(c,0);
+  if(win)return root?c+1:1}
+ return 0}
+function lbStones(p){var r=[],i;for(i=0;i<NN;i++)if(LB.B[i]===p+1)r.push(i);return r}
+function lbEn(who){return S.pl[1-who].shield>0?[]:lbStones(1-who)}
+function topBy(a,f,n){return a.map(function(i){return[i,f(i)]}).sort(function(x,y){return y[1]-x[1]}).slice(0,n).map(function(e){return e[0]})}
+function pickN(a,n){return shuf(a).slice(0,n)}
+function simFx(gid,who,t){
+ var k=T[gid],v=1-who,es=lbEn(who),i,x,y,cx,cy,q,cells;
+ if(gid==='zeus')pickN(es,k.n).forEach(function(j){mv(j,who+1)});
+ else if(gid==='poseidon'){cx=t%N;cy=(t/N)|0;for(y=cy-1;y<=cy+1;y++)for(x=cx-1;x<=cx+1;x++){if(x<0||y<0||x>=N||y>=N)continue;i=y*N+x;q=LB.B[i];
+   if(q!==1&&q!==2)continue;if(q-1===v&&S.pl[v].shield>0)continue;mv(i,0)}}
+ else if(gid==='hades'){mv(t,3);topBy(es.filter(function(j){return j!==t}),function(j){return sVal(j,v)},k.n-1).forEach(function(j){mv(j,0)})}
+ else if(gid==='ares')pickN(es,k.n).forEach(function(j){mv(j,0)});
+ else if(gid==='apollo'){if(S.pl[v].shield===0)for(x=0;x<N;x++){i=t*N+x;if(LB.B[i]===v+1)mv(i,0)}}
+ else if(gid==='artemis'){mv(t,who+1);cx=t%N;cy=(t/N)|0;var done=false;
+  for(y=cy-1;y<=cy+1&&!done;y++)for(x=cx-1;x<=cx+1;x++){if(x<0||y<0||x>=N||y>=N)continue;i=y*N+x;if(i!==t&&LB.B[i]===v+1){mv(i,who+1);done=true;break}}}
+ else if(gid==='anubis')topBy(es,function(j){return sVal(j,v)},k.n).forEach(function(j){mv(j,0)});
+ else if(gid==='odin'){var ob=bestCell(v,.5);if(ob)mv(ob.c[1]*N+ob.c[0],who+1)}
+ else if(gid==='hephaestus'){cells=[];for(i=0;i<k.n;i++){var hb=bestCell(who,.9,cells);if(!hb)break;cells.push(hb.c);S.grid[hb.c[1]][hb.c[0]]={c:who,orig:null};mv(hb.c[1]*N+hb.c[0],who+1)}
+  cells.forEach(function(c){S.grid[c[1]][c[0]]=null})}
+}
+function targetsFor(gid,who){var v=1-who,r=[],i,x,y,cnt;
+ if(gid==='hades'||gid==='artemis')return topBy(lbEn(who),function(j){return sVal(j,v)},4);
+ if(gid==='apollo'){if(S.pl[v].shield>0)return[];cnt=[];for(y=0;y<N;y++){var c=0;for(x=0;x<N;x++)if(LB.B[y*N+x]===v+1)c++;if(c>0)cnt.push([y,c])}
+  return cnt.sort(function(a,b){return b[1]-a[1]}).slice(0,4).map(function(e){return e[0]})}
+ if(gid==='poseidon'){var sc=[];for(y=1;y<N-1;y++)for(x=1;x<N-1;x++){var s=0,dx,dy,q;for(dy=-1;dy<=1;dy++)for(dx=-1;dx<=1;dx++){i=(y+dy)*N+x+dx;q=LB.B[i];if(q===v+1&&S.pl[v].shield===0)s+=1+sVal(i,v)/40;else if(q===who+1)s-=1+sVal(i,who)/40}
+   if(s>0)sc.push([y*N+x,s])}
+  return sc.sort(function(a,b){return b[1]-a[1]}).slice(0,3).map(function(e){return e[0]})}
+ return[null]}
+/* worst loss (victim view, positive) that actor 'who' can inflict with his god's skill on the current light board */
+function riskOf(gid,who){
+ var v=1-who,base=evOf(v),worst=0,mark=LB.log.length,ts,i,s,n;
+ if(!{zeus:1,poseidon:1,hades:1,ares:1,apollo:1,artemis:1,anubis:1}[gid])return 0;
+ if(S.pl[v].shield>0)return 0;
+ ts=targetsFor(gid,who);n=(gid==='zeus'||gid==='ares')?4:1;
+ for(i=0;i<ts.length;i++){var sum=0;for(s=0;s<n;s++){simFx(gid,who,ts[i]);sum+=base-evOf(v);roll(mark)}
+  if(sum/n>worst)worst=sum/n}
+ return worst}
+/* readiness of the opponent's skill next turn (0..1) */
+function oReady(opp){var o=S.pl[opp],c=T[o.god].cost;if(o.lock>0)return o.lock<=1?.3:0;return o.en>=c?1:(o.en>=c-2?.3:0)}
+function dropN(p,n){var st=lbStones(p),b=evOf(p),sum=0,mark=LB.log.length,s,N0=6;if(!st.length)return 0;
+ for(s=0;s<N0;s++){pickN(st,n).forEach(function(j){mv(j,0)});sum+=b-evOf(p);roll(mark)}return sum/N0}
+function bestPG(p){var cs=genC(p,6),v0=evOf(p),best=-1e9,bc=-1,i,g;
+ for(i=0;i<cs.length;i++){lbSet(cs[i],p+1);g=evOf(p)-v0;lbSet(cs[i],0);if(g>best){best=g;bc=cs[i]}}
+ return{c:bc,g:best,v0:v0}}
+function madLoss(p){var b=bestPG(p);if(b.c<0)return 0;var x=b.c%N,y=(b.c/N)|0,sum=0,n=0,dx,dy,i,g,w;
+ for(dy=-1;dy<=1;dy++)for(dx=-1;dx<=1;dx++){if(x+dx<0||y+dy<0||x+dx>=N||y+dy>=N)continue;i=(y+dy)*N+x+dx;if(LB.B[i]!==0)continue;
+  lbSet(i,p+1);g=evOf(p)-b.v0;lbSet(i,0);w=(dx||dy)?1:2;sum+=g*w;n+=w}
+ return n?Math.max(0,b.g-sum/n):0}
+function twoStoneKill(me){var opp=1-me,c1=genC(me,10),i,j,r=false,a,b,c2,cs;
+ for(i=0;i<c1.length&&!r;i++){a=c1[i];lbSet(a,me+1);
+  if(LB.five[me]>0){lbSet(a,0);continue}
+  c2=genC(me,10);
+  for(j=0;j<c2.length;j++){b=c2[j];lbSet(b,me+1);
+   if(LB.five[me]===0&&LB.nf[opp]===0&&LB.nf[me]>0&&comp(me).length>=2)r=true;
+   lbSet(b,0);if(r)break}
+  lbSet(a,0)}
+ return r}
+/* ---- god penalty estimate (positive = my loss), evaluated on the current light board ---- */
+function penaltyEst(gid,me){var k=T[gid];
+ if(gid==='zeus')return dropN(me,k.strike)*.8;
+ if(gid==='hades')return dropN(me,k.drag)*.8;
+ if(gid==='artemis')return dropN(me,k.hunt)*.85;
+ if(gid==='anubis'){var t1=topBy(lbStones(me),function(j){return sVal(j,me)},k.judge),b=evOf(me),m=LB.log.length;t1.forEach(function(j){mv(j,0)});var d=b-evOf(me);roll(m);return d*.8}
+ if(gid==='apollo'){var rows={},st=lbStones(me),b2=evOf(me),sum=0,m2=LB.log.length,s,ks;st.forEach(function(j){rows[(j/N)|0]=1});ks=Object.keys(rows);if(!ks.length)return 0;
+  for(s=0;s<6;s++){var ry=+ks[Math.floor(Math.random()*ks.length)];for(var x=0;x<N;x++)if(LB.B[ry*N+x]===me+1)mv(ry*N+x,0);sum+=b2-evOf(me);roll(m2)}return sum/6*.8}
+ if(gid==='odin'){var st3=lbStones(me),b3=evOf(me),sum3=0,m3=LB.log.length,s3;if(!st3.length)return 0;
+  for(s3=0;s3<6;s3++){mv(pickN(st3,1)[0],2-me);sum3+=b3-evOf(me);roll(m3)}return sum3/6*.4}
+ if(gid==='ares')return madLoss(me)*2*.8;
+ if(gid==='dionysus')return madLoss(me);
+ if(gid==='athena'||gid==='hermes')return 100;
+ return 0}
+function bestCellSafe(me,w){try{return bestCell(me,w)}catch(e){return null}}
+/* ---- rule-based judgement for the three gods (all difficulties) ---- */
+/* ---- 아테나·오딘·디오니소스 사용 판단 (판단만 하고, 실행은 기존 exec) ---- */
+function aiCtx(){var me=S.cur,opp=1-me;lbBuild();AI2.me=me;AI2.dl=0;return{me:me,opp:opp,oc:comp(opp),mc:comp(me)}}
+function athenaRule(c){
+ var me=c.me,opp=c.opp,o=S.pl[opp];
+ if(c.mc.length)return null;                       /* 바로 이길 수 있으면 능력을 쓰면 오히려 손해(능력 턴엔 5목 불가) */
+ if(S.pl[me].shield>0)return null;                 /* 이미 방패가 있음 */
+ var lockCost=120;                                  /* 봉인 3턴 동안 능력을 못 쓰는 비용(평가 점수 단위) */
+ if(twoStoneKill(me))return'공격: 돌 2개로 상대가 막을 수 없는 사를 만든다';
+ if(c.oc.length===2)return'수비: 돌 2개로 상대의 두 오목 자리를 동시에 막는다';
+ var rd=oReady(opp);
+ if(rd>=1){var rk=riskOf(o.god,opp);                /* 상대 능력이 지금 쓸 수 있고, 내 돌에 닿는 능력이면 예상 손실 계산 */
+  if(rk-lockCost>=100)return'방어: 상대 능력('+GODS[o.god].skill+')에 내 주요 돌이 노출됨(예상 손실 '+Math.round(rk)+' > 봉인 비용 '+lockCost+')'}
+ return null}
+function odinRule(c){
+ var me=c.me,opp=c.opp,p=S.pl[me];
+ if(c.mc.length)return null;
+ if(S.moves<3)return null;
+ var stack=p.pend.filter(function(e){return e.t==='betray'}).length;   /* 이미 예약된 배신 대가는 겹칠수록 대가가 커진다 */
+ var cell=bestCell(opp,.5);if(!cell)return null;                    /* exec 와 같은 방식으로 '상대의 다음 최고 자리'를 찾는다 */
+ var ci=cell.c[1]*N+cell.c[0];
+ if(c.oc.length===1&&c.oc[0]===ci)return null;                      /* 한 곳이면 평소 착수로 막으면 된다(능력 아낌) */
+ var pre=evOf(me),opAtk0=bestPG(opp).g,m=LB.log.length;
+ mv(ci,me+1);                                                        /* 사용 후 보드 */
+ var post=evOf(me),opAtk1=bestPG(opp).g,hasFive=LB.five[me]>0;
+ roll(m);
+ if(hasFive)return null;
+ var myGain=post-pre,oppDrop=opAtk0-opAtk1,pen=penaltyEst('odin',me)*(1+stack*1.5);
+ var net=myGain+oppDrop-pen,th=patScore(cell.c[0],cell.c[1],opp);
+ if(c.oc.length>=2&&c.oc.indexOf(ci)>=0)return'수비: 상대의 오목 자리 두 곳 중 하나를 선점(사용 후 상대 공격 '+Math.round(oppDrop)+' 감소)';
+ if(th>=100&&net>=20)return'수비·공격: 사용 전 대비 내 이득 '+Math.round(myGain)+' + 상대 공격 감소 '+Math.round(oppDrop)+' - 배신 대가 '+Math.round(pen)+' = '+Math.round(net);
+ return null}
+function dionysRule(c){
+ var me=c.me,opp=c.opp,p=S.pl[me],o=S.pl[opp];
+ if(S.moves<2||c.mc.length)return null;
+ if(o.mad>1)return null;                                            /* 상대가 이미 광기 */
+ if(p.pend.some(function(e){return e.t==='hang'}))return null;      /* 내 숙취가 이미 예약됨 */
+ var oh=madLoss(opp)*3.3,danger=0,self=madLoss(me);                 /* 상대 광기 6턴(점점 영향 감소) vs 내 숙취 1턴 */
+ if(c.oc.length>=2)danger+=4500;                                     /* 막을 수 없는 오목 자리: 광기로 빗나가게 */
+ AI2.vn=0;if(!c.oc.length&&vcf(opp,8,false))danger+=3000;            /* 상대의 연속 사 승리 수순 */
+ var dmg=oh+danger;AI2.dmg=Math.round(dmg);AI2.self=Math.round(self);
+ if(dmg>=700&&dmg>self*1.2+250)return'방해: 상대에게 주는 손해 '+Math.round(dmg)+' > 내 숙취 손해 '+Math.round(self);
+ return null}
+
+/* ---- 나머지 9신: 효과 시뮬레이션(이득) - 대가 - 비용 대비 효율로 사용 판단 (보통·어려움) ---- */
+var AIP={o:1.2,m:.3};
+var AIF={hephaestus:.3,ares:.6,poseidon:.6};
+var AI9={zeus:1,poseidon:1,hades:1,ares:1,apollo:1,hermes:1,artemis:1,hephaestus:1,anubis:1};
+function evAfter(gid,me,t,n){var base=evOf(me),sum=0,s,m=LB.log.length;n=n||1;
+ for(s=0;s<n;s++){simFx(gid,me,t);sum+=evOf(me)-base;roll(m)}return sum/n}
+function nineRule(c){
+ var me=c.me,opp=c.opp,p=S.pl[me],o=S.pl[opp],gid=p.god,k=T[gid],cost=k.cost;
+ if(c.mc.length)return null;                                  /* 바로 이길 수 있으면 능력을 쓰지 않는다 */
+ var margin=(AI2.mb+AI2.mc*cost)*(AIF[gid]||1)*(p.en>=10?.5:p.en>=9?.8:1),urgent=c.oc.length>0||LB.nt[opp]>0;
+ if(urgent)margin*=.7;                                        /* 상대 위협이 있으면 기준을 낮춘다 */
+ var best=null,ts,i,gain,pen,net,why;
+ if(gid==='zeus'||gid==='ares'){
+  gain=evAfter(gid,me,null,4);pen=penaltyEst(gid,me);
+  if(gid==='zeus')gain*=.6;                                   /* 제우스: 빼앗은 돌은 1~3턴 뒤 돌아가므로 이득을 깎는다 */
+  net=gain-pen;if(net>=margin)best={t:null,net:net,gain:gain,pen:pen};
+ }else if(gid==='poseidon'){
+  ts=targetsFor(gid,me);
+  for(i=0;i<ts.length;i++){var m=LB.log.length;gain=evAfter(gid,me,ts[i],1);simFx(gid,me,ts[i]);
+   var oppGain=bestPG(opp).g,myGain=bestPG(me).g,danger=LB.nt[opp]>0||LB.nf[opp]>0;
+   roll(m);
+   if(danger||gain<=0)continue;                               /* 상대가 연속 2수로 사를 만들 수 있으면 금지 */
+   pen=oppGain*AIP.o+myGain*AIP.m;net=gain-pen;                      /* 상대 2연속 착수 + 내 턴 상실 */
+   if(net>=margin&&(!best||net>best.net))best={t:ts[i],net:net,gain:gain,pen:pen}}
+ }else if(gid==='hades'||gid==='artemis'||gid==='apollo'||gid==='anubis'){
+  ts=targetsFor(gid,me);pen=penaltyEst(gid,me);
+  for(i=0;i<ts.length;i++){gain=evAfter(gid,me,ts[i],1);net=gain-pen;
+   if(net>=margin&&(!best||net>best.net))best={t:ts[i],net:net,gain:gain,pen:pen}}
+ }else if(gid==='hermes'){
+  var st=Math.min(k.steal,o.en),oc=T[o.god].cost,deny=0;
+  if(st>0&&o.en>=oc&&o.en-st<oc)deny=riskOf(o.god,opp)*.8+(AI9[o.god]?0:250); /* 상대가 능력을 못 쓰게 되는 가치 */
+  var m2=LB.log.length,p1=bestPG(me);if(p1.c>=0)lbSet(p1.c,me+1);var p2=bestPG(me);if(p1.c>=0)lbSet(p1.c,0);
+  var two=Math.max(0,p1.g)+Math.max(0,p2.g)*.7;               /* 추가 돌 1개의 가치 */
+  gain=deny+st*15+two*.6;pen=150;                              /* 마나 획득 정지 3턴 */
+  net=gain-pen;if(net>=margin)best={t:null,net:net,gain:gain,pen:pen}
+ }else if(gid==='hephaestus'){
+  var m3=LB.log.length;simFx(gid,me,null);
+  var e1=evOf(me);var win2=comp(me).length>=2&&LB.nf[opp]===0;roll(m3);
+  gain=(e1-evOf(me))*.35+(win2?5000:0);pen=0;                  /* 돌은 곧 파손: 정적 가치는 35%만, 두 곳 동시 사는 승리 수순으로 인정 */
+  net=gain-pen;if(net>=margin)best={t:null,net:net,gain:gain,pen:pen}
+ }
+ if(!best)return null;
+ return{t:toExecT9(gid,best.t),why:'이득 '+Math.round(best.gain)+' - 대가 '+Math.round(best.pen)+' = '+Math.round(best.net)+' ≥ 효율 기준 '+Math.round(margin)}}
+function toExecT9(gid,t){if(t==null)return null;if(gid==='apollo')return[7,t];return[t%N,(t/N)|0]}
+
+function leaf(side){var L=LB,v=AI2.me?-L.sc:L.sc;
+ if(L.nt[side]>0){AI2.vn=0;if(vcf(side,6,false))return side===AI2.me?WINV/2:-WINV/2}
+ return v+(side===AI2.me?12:-12)}
+function srch(d,side,left,alpha,beta,ply){
+ var L=LB,opp=1-side,maxing=side===AI2.me,restr=maxing&&ply<AI2.nf5,cands,forced=false,i,v,best,c,cs,nd,ns,nl;
+ if((++AI2.nodes&127)===0&&nowMs()>AI2.dl)AI2.out=true;
+ if(AI2.out)return 0;
+ if(!restr&&L.nf[side]>0)return maxing?WINV+d:-(WINV+d);
+ if(L.nf[opp]>0){cs=comp(opp);if(cs.length>left)return maxing?-(WINV+d):(WINV+d);cands=cs;forced=true}
+ else{if(d<=0||ply>26)return leaf(side);cands=genC(side,AI2.K[Math.min(ply,7)])}
+ if(!cands.length)return 0;
+ best=maxing?-1e9:1e9;
+ for(i=0;i<cands.length;i++){c=cands[i];lbSet(c,side+1);
+  if(L.five[side]>0){lbSet(c,0);if(restr)continue;v=maxing?WINV+d:-(WINV+d)}
+  else{nd=forced?d:d-1;
+   if(left>1){ns=side;nl=left-1}else{ns=opp;nl=(maxing&&ply===AI2.myLast)?AI2.oppLeft:1}
+   v=srch(nd,ns,nl,alpha,beta,ply+1);lbSet(c,0);if(AI2.out)return 0}
+  if(maxing){if(v>best)best=v;if(best>alpha)alpha=best}else{if(v<best)best=v;if(best<beta)beta=best}
+  if(alpha>=beta)break}
+ return best===1e9||best===-1e9?0:best}
+/* value of the position for AI2.me to move: searches D plies */
+function sv(D,left,restr,oppLeft,ms){
+ AI2.nf5=restr;AI2.myLast=left-1;AI2.oppLeft=oppLeft;AI2.out=false;AI2.dl=nowMs()+(ms||60);
+ var v=srch(D,AI2.me,left,-1e9,1e9,0);
+ if(AI2.out)v=evOf(AI2.me);AI2.out=false;
+ return Math.max(-WINV*1.5,Math.min(WINV*1.5,v))}
+/* ---- simulated god effects on the light board (actor = who) ---- */
+function manaGainOf(c,me){var nt0=LB.nt[me],g=1,cs;lbSet(c,me+1);cs=LB.nf[me]>0?comp(me).length:0;
+ if(cs>=2)g+=4;else if(cs===1)g+=2;else if(LB.nt[me]-nt0>=2)g+=1;lbSet(c,0);return g}
+/* ---- hard placement ---- */
+function aiHard(){
+ var me=S.cur,opp=1-me,left=S.placesLeft,restr=S.usedSkill?left:0,t0=nowMs(),o=S.pl[opp],pm=S.pl[me];
+ lbBuild();AI2.me=me;AI2.out=false;AI2.nodes=0;
+ var rootLeft=left+(o.skip>0?1:0);
+ AI2.nf5=restr;AI2.oppLeft=pm.skip>0?2:1;AI2.myLast=rootLeft-1;AI2.dl=t0+AI2.budget;
+ var cs=comp(opp),mc=comp(me),roots,info={kind:''},bestC=-1,doneD=0,bestV=0,i,D;
+ if(!restr&&mc.length){info.kind='win';return fin(mc[0])}
+ if(!restr&&rootLeft===1&&o.skip===0&&!(pm.mad>0&&pm.madTurn!==S.turnId)){AI2.vn=0;AI2.vcap=1200;var vm=vcf(me,8,true);AI2.vcap=80;if(vm){AI2.st.vcfWin++;info.kind='vcf';return fin(vm-1)}}
+ if(cs.length){roots=cs.slice();if(rootLeft>1)genC(me,8).forEach(function(x){if(roots.indexOf(x)<0)roots.push(x)})}
+ else roots=genC(me,AI2.K[0]);
+ if(restr){roots=roots.filter(function(x){lbSet(x,me+1);var f=LB.five[me]>0;lbSet(x,0);return!f});if(!roots.length)roots=genC(me,8)}
+ if(!roots.length)return null;
+ bestC=roots[0];
+ var order=roots.slice(),scores={};
+ for(D=2;D<=AI2.maxD;D++){
+  var cur={},cb=-1e9,cbc=-1,alpha=-1e9,cc,v,ns,nl,done=true;
+  for(i=0;i<order.length;i++){cc=order[i];lbSet(cc,me+1);
+   if(LB.five[me]>0){lbSet(cc,0);if(restr)continue;v=WINV+D}
+   else{if(rootLeft>1){ns=me;nl=rootLeft-1}else{ns=opp;nl=AI2.oppLeft}
+    v=srch(D-1,ns,nl,alpha,1e9,1);lbSet(cc,0)}
+   if(AI2.out){done=false;break}
+   cur[cc]=v;if(v>cb){cb=v;cbc=cc;alpha=cb-120}}
+  if(!done||cbc<0)break;
+  scores=cur;bestC=cbc;bestV=cb;doneD=D;
+  order=order.slice().sort(function(a,b){return(cur[b]==null?-1e9:cur[b])-(cur[a]==null?-1e9:cur[a])});
+  if(Math.abs(cb)>=WINV/2&&D>=3)break}
+ AI2.out=false;
+ /* 광기(빗나감) 상태: 놓으려던 칸 주변 3x3으로 흩어질 확률분포의 기대값이 가장 높은 칸을 고른다 */
+ if(doneD&&pm.mad>0&&pm.madTurn!==S.turnId&&rootLeft===1&&Math.abs(bestV)<WINV/2){
+  AI2.dl=nowMs()+160;AI2.out=false;AI2.nf5=0;AI2.myLast=0;
+  var pool2=order.filter(function(x){return scores[x]!=null}).slice(0,8),be=-1e9,bx=bestC;
+  pool2.forEach(function(x){var X=x%N,Y=(x/N)|0,sw=0,sv2=0,dx,dy,j,w,v2;
+   for(dy=-1;dy<=1;dy++)for(dx=-1;dx<=1;dx++){if(X+dx<0||Y+dy<0||X+dx>=N||Y+dy>=N)continue;j=(Y+dy)*N+X+dx;if(LB.B[j]!==0)continue;
+    w=(dx||dy)?1:2;lbSet(j,me+1);
+    if(LB.five[me]>0&&!restr)v2=WINV;else v2=srch(1,opp,1,-1e9,1e9,1);
+    lbSet(j,0);if(AI2.out){v2=scores[x]}
+    sw+=w;sv2+=w*v2}
+   var ex=sw?sv2/sw:scores[x];if(ex>be){be=ex;bx=x}});
+  AI2.out=false;info.kind='search';info.depth=doneD;info.mad=true;return fin(bx)}
+ /* ability-aware adjustment among near-equal moves */
+ if(doneD&&Math.abs(bestV)<WINV/2){
+  var rd=oReady(opp),og=o.god,pool=order.filter(function(x){return scores[x]!=null&&scores[x]>=bestV-AI2.win}).slice(0,6);
+  var bs=-1e9,bc=bestC;
+  pool.forEach(function(x){var adj=0;
+   if(rd>0&&pm.shield===0&&pool.length>1){lbSet(x,me+1);adj=-rd*riskOf(og,opp)*.5;lbSet(x,0)}
+   if(pool.length>1&&pm.en<10&&!(pm.nogain>0))adj+=AI2.mw*(manaGainOf(x,me)-1);                       /* 마나 획득(사/열린3 만들기)도 이득으로 본다 */
+   var tot=scores[x]+adj+Math.random()*2;if(tot>bs){bs=tot;bc=x}});
+  bestC=bc}
+ info.kind='search';info.depth=doneD;return fin(bestC);
+ function fin(ci){var ms=nowMs()-t0;AI2.st.moves++;AI2.st.ms.push(ms);AI2.st.nodes.push(AI2.nodes);AI2.st.depth.push(info.kind==='search'?doneD:0);AI2.st.last={kind:info.kind,depth:doneD,ms:ms,nodes:AI2.nodes,v:bestV,og:o.god,mad:!!info.mad};if(ms>450){(AI2.st.slow||(AI2.st.slow=[])).push({ms:Math.round(ms),kind:info.kind,depth:doneD,nodes:AI2.nodes,og:o.god,mg:pm.god,mad:!!info.mad})}
+  return[ci%N,(ci/N)|0]}}
+
+/* ---- 어려움 전용: 능력 사용 vs 일반 착수를 수읽기로 비교 ---- */
+function toIdx9(gid,t){if(t==null)return null;return gid==='apollo'?t[1]:t[1]*N+t[0]}
+function oppAdj(me){var opp=1-me,o=S.pl[opp],rd=oReady(opp);return(rd>0&&S.pl[me].shield===0)?-rd*riskOf(o.god,opp)*.5:0}
+/* 능력을 쓴 뒤 보드(돌 2개·상대 2연속 착수 포함)를 탐색으로 평가 */
+function valAfter(gid,me,tIdx,n){var k=T[gid],two=(gid==='athena'||gid==='hermes'),left=two?1+k.extra:1,oppLeft=gid==='poseidon'?2:1,sum=0,s,m;
+ for(s=0;s<n;s++){m=LB.log.length;if(!two&&gid!=='dionysus')simFx(gid,me,tIdx);
+  sum+=sv(3,left,left,oppLeft,50)+oppAdj(me);roll(m)}
+ return sum/n}
+function hardSkill(){
+ var t0=nowMs(),c=aiCtx(),me=c.me,p=S.pl[me],gid=p.god,st=AI2.st.hs||(AI2.st.hs={checks:0,used:0,vetoed:0,rescue:0,offense:0}),plan=false,why=null,t=null,r,w;
+ if(c.mc.length)return false;
+ AI2.me=me;
+ if(AI9[gid]){r=nineRule(c);if(r){plan=true;t=r.t;why=r.why}}
+ else{w=gid==='athena'?athenaRule(c):gid==='odin'?odinRule(c):dionysRule(c);if(w){plan=true;why=w}}
+ AI2.me=me;st.checks++;
+ var n=(gid==='zeus'||gid==='ares')?3:1,V0=sv(3,1,0,1,60)+oppAdj(me),use=false,tIdx=toIdx9(gid,t),ts,i,best=null;
+ if(plan){
+  /* 규칙이 사용을 권해도, 수읽기로 '능력 사용 후'가 '일반 착수'보다 확연히 나쁘면 취소 */
+  var Va=valAfter(gid,me,tIdx,n);
+  if(Va>=V0-120||(gid==='dionysus'))use=true;else{st.vetoed++;AI2.st.last={gid:gid,why:'취소: 사용 후 수읽기 '+Math.round(Va)+' < 일반 착수 '+Math.round(V0)}}
+  if(use)AI2.st.last={gid:gid,why:why+' | 수읽기 사용 후 '+Math.round(Va)+' vs 일반 착수 '+Math.round(V0)}
+ }else if(gid!=='dionysus'&&V0<WINV/2){
+  /* 규칙은 아니라고 했지만 수읽기가 위기(강제 패배)나 강제 승리를 보면 능력을 검토 */
+  ts=(AI9[gid]||gid==='odin')?targetsFor(gid,me):[null];if(!ts.length)ts=[];
+  var lost=V0<=-WINV/2;
+  for(i=0;i<ts.length;i++){var v=valAfter(gid,me,ts[i],n);
+   if(!best||v>best.v)best={v:v,t:ts[i]}}
+  if(best&&lost&&best.v>-WINV/2){use=true;st.rescue++;t=toExecT9(gid,best.t);AI2.st.last={gid:gid,why:'위기 탈출: 능력 없이는 강제 패배, 사용 후 '+Math.round(best.v)}}
+  else if(best&&best.v>=WINV/2){use=true;st.offense++;t=toExecT9(gid,best.t);AI2.st.last={gid:gid,why:'강제 승리 수순: 사용 후 '+Math.round(best.v)}}
+ }
+ AI2.st.skMs.push(nowMs()-t0);
+ if(!use)return false;
+ st.used++;exec(gid,t);return true}
+
 function aiSkill(){
+ if(S.diff===2){try{return hardSkill()}catch(e){AI2.st.errors++;AI2.st.lastErr=String(e&&e.stack||e);return false}}
  var me=S.cur,opp=1-me,gid=S.pl[me].god,t=null,es=enemyStones(me),x,y,o=S.pl[opp];
+ if(S.diff>=1&&AI9[gid]){var nr=nineRule(aiCtx());if(!nr)return false;AI2.st.last={gid:gid,why:nr.why};exec(gid,nr.t);return true}
  if(gid==='hades'||gid==='artemis'){
   if(!es.length)return false;
   var b=es.map(function(s){return{s:s,v:patScore(s[0],s[1],opp)}}).sort(function(a,c){return c.v-a.v})[0];
@@ -1497,6 +1831,9 @@ function aiSkill(){
   if(o.en<3)return false;
  }else if(gid==='hephaestus'){
   var hb=bestCell(me,.9);if(!hb||hb.v<400)return false;
+ }else if(gid==='athena'||gid==='odin'||gid==='dionysus'){
+  var cx=aiCtx(),why=gid==='athena'?athenaRule(cx):gid==='odin'?odinRule(cx):dionysRule(cx);
+  if(!why)return false;AI2.st.last={gid:gid,why:why};
  }else if(gid==='anubis'){
   if(!es.length)return false;
   var top=0;es.forEach(function(s){var v=patScore(s[0],s[1],opp);if(v>top)top=v});
@@ -1510,13 +1847,15 @@ function aiTurn(){
  if(!blockReason(me)){
   var th=0;candidates().forEach(function(c){var v=patScore(c[0],c[1],opp);if(v>th)th=v});
   var d=S.diff,ch=th>=1200?[.4,.85,1][d]:[.1,.35,.55][d];
-  if(Math.random()<ch)used=aiSkill();
+  if(Math.random()<ch||d>=1)used=aiSkill();
  }
  S.busy=true;
  setTimeout(function(){if(!S||S.over)return;S.busy=false;aiPlace()},used?3000:450);
 }
 function aiPlace(){
  if(!S||S.over)return;
+ if(S.diff===2){var hp=null;try{hp=aiHard()}catch(e){AI2.st.errors++;AI2.st.lastErr=String(e&&e.stack||e);hp=null}
+  if(hp){place(hp[0],hp[1]);return}}
  var me=S.cur,opp=1-me,c=candidates();
  if(S.usedSkill)c=c.filter(function(p){return !makesFive(p[0],p[1],me)});
  if(!c.length){S.usedSkill=false;c=candidates();if(!c.length)return}
@@ -1718,7 +2057,6 @@ $('#rMenu').onclick=function(){$('#res').classList.remove('on');S=null;show('sMe
 document.addEventListener('visibilitychange',function(){if(!document.hidden)unlock()});
 window.addEventListener('pageshow',unlock);window.addEventListener('focus',unlock);
 try{unlock()}catch(e){}
-setTimeout(function(){if(!AC||AC.state!=='running'){var tp=$('#tap');tp.classList.add('on');var hide=function(){unlock();tp.classList.remove('on');tp.removeEventListener('click',hide)};tp.addEventListener('click',hide)}},350);
 document.addEventListener('click',function(e){var b=e.target.closest('button,.gc');if(b&&!b.classList.contains('sk')&&!b.classList.contains('cf')&&!b.disabled){unlock();sfx('ui')}});
 window.addEventListener('resize',function(){if(S)resize();try{heroResize()}catch(e){}});
 $('#sGame').addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c||c.dataset.i==null||!S)return;var l=effList(+c.dataset.i)[+c.dataset.j];if(l)toast(l.d,4200)});
