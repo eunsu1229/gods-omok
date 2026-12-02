@@ -37,6 +37,14 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
 .gc p i{font-style:normal;font-weight:700;margin-right:4px}
 .gc .up i{color:var(--good)}
 .gc .dn i{color:var(--bad)}
+#chGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.cprog{font-size:12px;font-weight:700;color:var(--muted)}.cprog.done{color:var(--gold)}
+.lad{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.lr{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);border-left:4px solid var(--gc)}
+.lr .no{width:24px;font:700 14px var(--disp);color:var(--muted)}.lr .nm{flex:1;font-weight:700}.lr .st{font-size:13px;font-weight:700}
+#ladGo,#rNext{background:var(--gold);border-color:var(--gold)}#ladGo b,#rNext b{color:var(--ink)}#ladGo{align-items:center;text-align:center}
+.lr .tag{font-size:11px;padding:2px 7px;border-radius:10px;border:1px solid var(--line);color:var(--muted)}.lr .tag.tg{color:var(--good);border-color:var(--good)}.lr .tag.tb{color:var(--bad);border-color:var(--bad)}
+.lr.ok{opacity:.6}.lr.ok .st{color:var(--good)}.lr.cur{background:var(--panel2);box-shadow:0 0 0 1px var(--gold)}.lr.cur .st{color:var(--gold)}.lr.lk{opacity:.35}
 .ghost{display:block;margin:6px auto;padding:8px 18px;color:var(--muted);border:1px solid var(--line);border-radius:20px;font-size:14px}
 .tools{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:6px}
 .tools button{padding:4px 10px;border:1px solid var(--line);border-radius:14px;font-size:13px;color:var(--muted)}
@@ -238,8 +246,8 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
  <canvas id="hero"></canvas>
  <h1 class="ttl">신들의 오목</h1>
  <p class="sub">GODS' GOMOKU</p>
- <p class="lead">오목판 위에서 신들이 맞붙는다. 능력은 판을 뒤집지만 대가는 반드시 돌아온다.</p>
- <div class="divr"><span>전장을 고르라</span></div>
+ <p class="lead">오목판 위에서 신들이 맞붙습니다. 능력은 판을 뒤집지만 대가는 반드시 돌아옵니다.</p>
+ <div class="divr"><span>전장을 골라 주십시오</span></div>
  <button class="mbtn" id="bSingle"><svg class="mi" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26 22 10M26 26 10 10M22 10l4-5-1-1-5 4M10 10 6 5l1-1 5 4M8 24l-3 3M24 24l3 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="mt"><b>싱글 플레이</b><small>AI와 맞서거나, 한 기기로 둘이서</small></span></button>
  <button class="mbtn" id="bNet"><svg class="mi" viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3 7 18h7l-2 11 12-17h-8z" fill="currentColor"/></svg><span class="mt"><b>멀티 플레이</b><small>방 코드로 친구와 온라인 대결</small></span></button>
  <button class="sbtn" id="bDex">신들의 능력</button>
@@ -250,10 +258,26 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
 <section class="screen" id="sSingle">
  <h2>싱글 플레이</h2>
  <p class="sub">SOLO WAR</p>
- <div class="divr"><span>누구와 싸울 것인가</span></div>
+ <div class="divr"><span>누구와 싸우시겠습니까?</span></div>
  <button class="mbtn" id="bAI"><svg class="mi" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26 22 10M26 26 10 10M22 10l4-5-1-1-5 4M10 10 6 5l1-1 5 4M8 24l-3 3M24 24l3 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="mt"><b>혼자서 하기</b><small>AI 신과 대결 · 흑/백, 난이도 선택</small></span></button>
+ <button class="mbtn" id="bChal"><svg class="mi" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 28h20M9 28V14l7-9 7 9v14M13 28v-7h6v7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mt"><b>챌린지</b><small>한 신으로 나머지 신을 차례로 도전 · 진행 자동 저장</small></span></button>
  <button class="mbtn" id="b2P"><svg class="mi" viewBox="0 0 32 32" aria-hidden="true"><path d="M18 3 7 18h7l-2 11 12-17h-8z" fill="currentColor"/></svg><span class="mt"><b>둘이서 하기</b><small>한 기기로 번갈아 두는 대결</small></span></button>
  <button class="ghost" id="sgBack">뒤로</button>
+</section>
+<section class="screen" id="sChal">
+ <h2>챌린지</h2>
+ <p class="sub">한 신으로 나머지 11신을 차례로 꺾어 보십시오</p>
+ <div class="optrow"><span>난이도</span><div class="seg" id="chDiff"><button data-d="0">쉬움</button><button data-d="1" class="on">보통</button><button data-d="2">어려움</button></div></div>
+ <div id="chGrid"></div>
+ <button class="ghost" id="chBack">뒤로</button>
+</section>
+<section class="screen" id="sLad">
+ <h2 id="ladT"></h2>
+ <p class="sub" id="ladS"></p>
+ <div class="lad" id="ladList"></div>
+ <button class="big" id="ladGo"><b>도전</b></button>
+ <button class="ghost" id="ladReset">이 신의 기록 초기화</button>
+ <button class="ghost" id="ladBack">뒤로</button>
 </section>
 <section class="screen" id="sPick">
  <h2 id="pickT"></h2>
@@ -268,30 +292,30 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
 </section>
 <section class="screen" id="sOrd">
  <h2>누가 먼저 고를까?</h2>
- <p class="sub" id="ordS">먼저 고르는 쪽을 정한다</p>
+ <p class="sub" id="ordS">먼저 고르는 쪽을 정합니다</p>
  <div id="ordTm">10</div>
  <div id="ordGrid">
   <button class="oc" data-o="rnd"><i class="os">?</i><b>랜덤</b><small>둘 중 아무나</small><span class="tgs"></span></button>
-  <button class="oc" data-o="b"><i class="os">●</i><b>흑 먼저</b><small>흑이 먼저 고른다</small><span class="tgs"></span></button>
-  <button class="oc" data-o="w"><i class="os">○</i><b>백 먼저</b><small>백이 먼저 고른다</small><span class="tgs"></span></button>
+  <button class="oc" data-o="b"><i class="os">●</i><b>흑 먼저</b><small>흑이 먼저 고릅니다</small><span class="tgs"></span></button>
+  <button class="oc" data-o="w"><i class="os">○</i><b>백 먼저</b><small>백이 먼저 고릅니다</small><span class="tgs"></span></button>
  </div>
- <p class="nno" id="ordRes">10초 안에 고르세요. 두 사람이 고른 것 중 하나가 룰렛으로 정해진다</p>
+ <p class="nno" id="ordRes">10초 안에 골라 주십시오. 두 사람이 고른 것 중 하나가 룰렛으로 정해집니다</p>
  <button class="ghost" id="ordBack">나가기</button>
 </section>
 <section class="screen" id="sNet">
  <h2 id="netTitle">온라인 대전</h2>
- <p class="sub" id="nMsg">방 코드로 친구와 만난다</p>
+ <p class="sub" id="nMsg">방 코드로 친구와 만납니다</p>
  <div id="netHome">
   <div id="nGo">
    <div class="optrow"><span>내 돌</span><div class="seg" id="nSide"><button data-s="0" class="on">흑 · 선공</button><button data-s="1">백 · 후공</button></div></div>
    <button class="mbtn" id="nCreate">방 만들기</button>
    <div class="joinrow"><input id="nCode" inputmode="numeric" maxlength="4" placeholder="코드 4자리" autocomplete="off"><button class="mbtn" id="nJoin">참가</button></div>
   </div>
-  <p class="nno" id="nNo" hidden>지금은 온라인 대전을 쓸 수 없다. 인터넷 연결을 확인하거나 잠시 후 다시 시도하세요.</p>
+  <p class="nno" id="nNo" hidden>지금은 온라인 대전을 쓸 수 없습니다. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주십시오.</p>
  </div>
  <div id="netWait" hidden>
   <div class="codebox" id="nShow"></div>
-  <p class="nno" id="nHow">상대는 같은 링크를 열고 &lsquo;온라인 대전 → 참가&rsquo;에 이 코드를 입력한다.</p>
+  <p class="nno" id="nHow">상대는 같은 링크를 열고 &lsquo;온라인 대전 → 참가&rsquo;에 이 코드를 입력합니다.</p>
  </div>
  <button class="ghost" id="nBack">뒤로</button>
 </section>
@@ -300,9 +324,9 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
  <p class="sub">GODS</p>
  <ul class="rules">
   <li>가로·세로·대각선으로 먼저 5개를 이으면 승리</li>
-  <li>돌을 놓고 삼·사를 만들면 마나가 쌓인다. 신마다 정해진 마나가 차면 능력 1회</li>
-  <li>능력은 내 차례에 돌을 놓기 전에 한 번 쓸 수 있다</li>
-  <li>능력을 쓰면 몇 턴 뒤에 그 신의 디버프가 돌아온다. 남은 턴은 내 패널에 표시된다</li>
+  <li>돌을 놓고 삼·사를 만들면 마나가 쌓입니다. 신마다 정해진 마나가 차면 능력 1회</li>
+  <li>능력은 내 차례에 돌을 놓기 전에 한 번 쓸 수 있습니다</li>
+  <li>능력을 쓰면 몇 턴 뒤에 그 신의 디버프가 돌아옵니다. 남은 턴은 내 패널에 표시됩니다</li>
  </ul>
  <div id="dexList"></div>
  <button class="ghost" id="dexBack">뒤로</button>
@@ -318,6 +342,7 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
 </section>
 </div>
 <div id="res"><div class="rc"><h3 id="rT"></h3><p id="rS"></p><p id="rK"></p>
+ <button class="big" id="rNext" hidden><b>다음 상대</b></button>
  <button class="big" id="rAgain"><b>같은 신으로 다시</b></button>
  <button class="big" id="rPick"><b>신 다시 고르기</b></button>
  <button class="big" id="rMenu"><b>메뉴로</b></button></div></div>
@@ -347,34 +372,35 @@ h2{font:700 22px var(--disp);text-align:center;margin:14px 0 4px}
 <script>
 (function(){
 'use strict';
+var GAME_VERSION='4.2.0';
 var N=15,COST=60,DIRS=[[1,0],[0,1],[1,1],[1,-1]];
 var GODS={
- zeus:{name:'제우스',sym:'Ζ',col:'#ffd54a',skill:'천벌의 번개',up:function(k){return'상대 돌 '+k.n+'개에 번개를 내려 내 돌로 바꾼다.'},dn:function(k){return lt(k)+' 돌이 돌아가고, 내 돌 '+k.strike+'개가 낙뢰에 사라진다.'}},
- poseidon:{name:'포세이돈',sym:'Ψ',col:'#4cc9f0',skill:'대해일',up:function(k){return'3×3 구역을 골라 확정하면 그 안의 돌이 전부 쓸려 나간다.'},dn:function(k){return'내 다음 턴을 잃는다. 상대가 연속 두 수를 둔다.'}},
- hades:{name:'하데스',sym:'Ω',col:'#b388ff',skill:'저승의 손',up:function(k){return'상대 돌 '+k.n+'개를 저승으로 끌고 간다. 지목한 칸에는 묘비가 서서 아무도 못 둔다. 묘비는 '+k.tomb/2+'라운드 뒤 사라진다.'},dn:function(k){return lt(k)+' 내 돌 '+k.drag+'개도 저승으로 끌려간다.'}},
- athena:{name:'아테나',sym:'Α',col:'#6ee7b7',skill:'지혜의 방패',up:function(k){return'이번 턴 돌을 '+(1+k.extra)+'개 놓고, '+(k.shield-1)+'턴 동안 내 돌이 상대 능력에 면역이 된다.'},dn:function(k){return'이후 '+(k.lock-1)+'턴 동안 내 능력이 봉인된다.'}},
- ares:{name:'아레스',sym:'Λ',col:'#ff6b78',skill:'전쟁의 광기',up:function(k){return'상대 돌 '+k.n+'개를 무작위로 박살낸다.'},dn:function(k){return'다음 '+(k.mad-1)+'턴 동안 내 돌이 놓으려던 자리 근처로 빗나갈 수 있다.'}},
- apollo:{name:'아폴론',sym:'Θ',col:'#ff9f43',skill:'태양 화살',up:function(k){return'한 줄을 골라 확정하면 그 줄의 상대 돌이 모두 불탄다.'},dn:function(k){return lt(k)+' 내 돌이 있는 줄 하나가 불탄다.'}},
- hermes:{name:'헤르메스',sym:'Ε',col:'#f9a8d4',skill:'도둑의 날개',up:function(k){return'상대 마나 '+k.steal+'을 빼앗고, 이번 턴 돌을 '+(1+k.extra)+'개 놓는다.'},dn:function(k){return'이번 턴 포함 '+k.nogain+'턴 동안 내 마나가 쌓이지 않는다.'}},
- artemis:{name:'아르테미스',sym:'Ξ',col:'#cbd5e1',skill:'달빛 저격',up:function(k){return'상대 돌 하나를 골라 내 돌로 바꾼다. 붙어 있는 상대 돌 '+k.chain+'개까지 같이 바뀐다.'},dn:function(k){return lt(k)+' 내 돌 '+k.hunt+'개가 사냥감이 되어 사라진다.'}},
- hephaestus:{name:'헤파이스토스',sym:'Φ',col:'#e8743b',skill:'대장간의 불꽃',up:function(k){return'가장 쓸모 있는 빈 칸 '+k.n+'곳에 내 돌을 바로 만들어 놓는다.'},dn:function(k){return lt(k)+' 불량품이라며 그 돌들이 부서진다.'}},
- odin:{name:'오딘',sym:'Ο',col:'#a3e635',skill:'룬의 눈',up:function(k){return'상대가 다음에 둘 최고의 자리를 읽고 그곳에 내 돌을 먼저 놓는다.'},dn:function(k){return lt(k)+' 배신의 예언이 이뤄져 내 돌 '+k.betray+'개가 상대 돌이 된다.'}},
- anubis:{name:'아누비스',sym:'Γ',col:'#2dd4bf',skill:'영혼의 저울',up:function(k){return'상대의 가장 위협적인 돌 '+k.n+'개를 저울에 올려 없앤다.'},dn:function(k){return lt(k)+' 내 가장 위협적인 돌 '+k.judge+'개도 저울에 오른다.'}},
- dionysus:{name:'디오니소스',sym:'Υ',col:'#d946ef',skill:'광란의 연회',up:function(k){return'상대의 다음 '+k.mad+'턴 동안 돌이 놓으려던 자리 근처로 빗나갈 수 있다.'},dn:function(k){return lt(k)+' 숙취로 내 돌이 '+k.self+'턴 동안 빗나간다.'}}
+ zeus:{name:'제우스',sym:'Ζ',col:'#ffd54a',skill:'천벌의 번개',up:function(k){return'상대 돌 '+k.n+'개에 번개를 내려 내 돌로 바꿉니다.'},dn:function(k){return lt(k)+' 돌이 돌아가고, 내 돌 '+k.strike+'개가 낙뢰에 사라집니다.'}},
+ poseidon:{name:'포세이돈',sym:'Ψ',col:'#4cc9f0',skill:'대해일',up:function(k){return'3×3 구역을 골라 확정하면 그 안의 돌이 전부 쓸려 나갑니다.'},dn:function(k){return'내 다음 턴을 잃습니다. 상대가 연속 두 수를 둡니다.'}},
+ hades:{name:'하데스',sym:'Ω',col:'#b388ff',skill:'저승의 손',up:function(k){return'상대 돌 '+k.n+'개를 저승으로 끌고 갑니다. 지목한 칸에는 묘비가 서서 아무도 못 둡니다. 묘비는 '+k.tomb/2+'라운드 뒤 사라집니다.'},dn:function(k){return lt(k)+' 내 돌 '+k.drag+'개도 저승으로 끌려갑니다.'}},
+ athena:{name:'아테나',sym:'Α',col:'#6ee7b7',skill:'지혜의 방패',up:function(k){return'이번 턴 돌을 '+(1+k.extra)+'개 놓고, '+(k.shield-1)+'턴 동안 내 돌이 상대 능력에 면역이 됩니다.'},dn:function(k){return'이후 '+(k.lock-1)+'턴 동안 내 능력이 봉인됩니다.'}},
+ ares:{name:'아레스',sym:'Λ',col:'#ff6b78',skill:'전쟁의 광기',up:function(k){return'상대 돌 '+k.n+'개를 무작위로 박살냅니다.'},dn:function(k){return'다음 '+(k.mad-1)+'턴 동안 내 돌이 놓으려던 자리 근처로 빗나갈 수 있습니다.'}},
+ apollo:{name:'아폴론',sym:'Θ',col:'#ff9f43',skill:'태양 화살',up:function(k){return'한 줄을 골라 확정하면 그 줄의 상대 돌이 모두 불탑니다.'},dn:function(k){return lt(k)+' 내 돌이 있는 줄 하나가 불탑니다.'}},
+ hermes:{name:'헤르메스',sym:'Ε',col:'#f9a8d4',skill:'도둑의 날개',up:function(k){return'상대 마나 '+k.steal+'을 빼앗고, 이번 턴 돌을 '+(1+k.extra)+'개 놓습니다.'},dn:function(k){return'이번 턴 포함 '+k.nogain+'턴 동안 내 마나가 쌓이지 않습니다.'}},
+ artemis:{name:'아르테미스',sym:'Ξ',col:'#cbd5e1',skill:'달빛 저격',up:function(k){return'상대 돌 하나를 골라 내 돌로 바꿉니다. 붙어 있는 상대 돌 '+k.chain+'개까지 같이 바뀝니다.'},dn:function(k){return lt(k)+' 내 돌 '+k.hunt+'개가 사냥감이 되어 사라집니다.'}},
+ hephaestus:{name:'헤파이스토스',sym:'Φ',col:'#e8743b',skill:'대장간의 불꽃',up:function(k){return'가장 쓸모 있는 빈 칸 '+k.n+'곳에 내 돌을 바로 만들어 놓습니다.'},dn:function(k){return lt(k)+' 불량품이라며 그 돌들이 부서집니다.'}},
+ odin:{name:'오딘',sym:'Ο',col:'#a3e635',skill:'룬의 눈',up:function(k){return'상대가 다음에 둘 최고의 자리를 읽고 그곳에 내 돌을 먼저 놓습니다.'},dn:function(k){return lt(k)+' 배신의 예언이 이뤄져 내 돌 '+k.betray+'개가 상대 돌이 됩니다.'}},
+ anubis:{name:'아누비스',sym:'Γ',col:'#2dd4bf',skill:'영혼의 저울',up:function(k){return'상대의 가장 위협적인 돌 '+k.n+'개를 저울에 올려 없앱니다.'},dn:function(k){return lt(k)+' 내 가장 위협적인 돌 '+k.judge+'개도 저울에 오릅니다.'}},
+ dionysus:{name:'디오니소스',sym:'Υ',col:'#d946ef',skill:'광란의 연회',up:function(k){return'상대의 다음 '+k.mad+'턴 동안 돌이 놓으려던 자리 근처로 빗나갈 수 있습니다.'},dn:function(k){return lt(k)+' 숙취로 내 돌이 '+k.self+'턴 동안 빗나갑니다.'}}
 };
 var T={
- zeus:{cost:9,n:2,lo:1,hi:3,strike:2,start:4},
- poseidon:{cost:6,skip:1,start:2},
- hades:{cost:7,n:3,lo:1,hi:2,drag:2,start:0,tomb:2},
- athena:{cost:9,shield:4,lock:4,extra:1,start:3},
- ares:{cost:9,n:3,mad:3,start:3},
+ zeus:{cost:8,n:2,lo:1,hi:3,strike:2,start:3},
+ poseidon:{cost:5,skip:1,start:3},
+ hades:{cost:7,n:3,lo:1,hi:2,drag:2,start:3,tomb:3},
+ athena:{cost:9,shield:4,lock:3,extra:1,start:3},
+ ares:{cost:8,n:3,mad:3,start:3},
  apollo:{cost:7,lo:1,hi:3,start:6},
- hermes:{cost:9,steal:5,nogain:3,extra:1,start:2},
- artemis:{cost:9,chain:1,lo:1,hi:3,hunt:3,start:2},
- hephaestus:{cost:8,lo:1,hi:1,n:2,start:4},
- odin:{cost:5,lo:8,hi:10,betray:1,start:5},
- anubis:{cost:9,n:3,lo:2,hi:4,judge:1,start:2},
- dionysus:{cost:3,mad:6,lo:2,hi:4,self:1,start:3}
+ hermes:{cost:9,steal:5,nogain:2,extra:1,start:2},
+ artemis:{cost:8,chain:1,lo:1,hi:3,hunt:2,start:2},
+ hephaestus:{cost:8,lo:1,hi:3,n:2,start:4},
+ odin:{cost:5,lo:7,hi:9,betray:1,start:5},
+ anubis:{cost:8,n:3,lo:2,hi:4,judge:1,start:2},
+ dionysus:{cost:6,mad:4,lo:2,hi:4,self:1,start:3}
 };
 function lt(k){var a=k.lo||1,b=k.hi||3;return a===b?a+'턴 뒤':a+'~'+b+'턴 안에'}
 function D(id,w){return GODS[id][w](T[id])}
@@ -964,7 +990,7 @@ async function netJoinRoom(code){
   if(!net.on)return;
   var others=ch.peers.filter(function(p){return!p.sameTab}).length;
   if(S&&S.mode==='net'){
-   if(others<1){if(!net.gone)net.gone=setTimeout(function(){net.gone=null;_o.toast('상대와 연결이 끊겼다. 잠시 기다려 보세요',4000)},6000)}
+   if(others<1){if(!net.gone)net.gone=setTimeout(function(){net.gone=null;_o.toast('상대와 연결이 끊겼습니다. 잠시 기다려 주십시오',4000)},6000)}
    else{if(net.gone){clearTimeout(net.gone);net.gone=null}if(S.host&&ch.joined.some(function(p){return!p.sameTab}))snapSched()}
   }
  });
@@ -995,7 +1021,7 @@ function netHandle(m){
   });
  }else if(d.t==='act'&&net.host&&m.peer===net.peer){remoteAct(d)}
  else if(d.t==='sur'&&net.host&&m.peer===net.peer){if(S&&S.mode==='net'&&S.host)surrender(1-net.me)}
- else if(d.t==='bye'&&m.peer===net.peer){_o.toast('상대가 방을 나갔다',4000)}
+ else if(d.t==='bye'&&m.peer===net.peer){_o.toast('상대가 방을 나갔습니다',4000)}
 }
 /* ---- who picks first: vote -> roulette ---- */
 var ORD_MS=10000,PK_MS=20000,ORDK={rnd:1,b:1,w:1};
@@ -1007,7 +1033,7 @@ function ordTick(){
 function ordOpen(ms){
  cfg.mode='net';net.ph='ord';net.my=null;net.ordPeer=net.peer;
  ordTiles(function(c){c.className='oc';c.disabled=false;c.querySelector('.tgs').innerHTML=''});
- $('#ordS').textContent='먼저 고르는 쪽을 정한다';$('#ordRes').textContent='10초 안에 고르세요. 두 사람이 고른 것 중 하나가 룰렛으로 정해진다';
+ $('#ordS').textContent='먼저 고르는 쪽을 정합니다';$('#ordRes').textContent='10초 안에 골라 주십시오. 두 사람이 고른 것 중 하나가 룰렛으로 정해집니다';
  net.od=Date.now()+ms;if(net.oiv)clearInterval(net.oiv);ordTick();net.oiv=setInterval(ordTick,200);show('sOrd');
 }
 function netStartOrd(){
@@ -1032,7 +1058,7 @@ function ordDecide(){
 }
 function ordSpin(v,seq,r,f){
  net.ph='spin';if(net.oiv){clearInterval(net.oiv);net.oiv=null}
- show('sOrd');$('#ordTm').textContent='';$('#ordS').textContent='룰렛이 돈다';
+ show('sOrd');$('#ordTm').textContent='';$('#ordS').textContent='룰렛이 돕니다';
  ordTiles(function(c,o){c.disabled=true;c.className='oc'+(v.indexOf(o)<0?' dim':'');
   c.querySelector('.tgs').innerHTML=(v[net.me]===o?'<em>나</em>':'')+(v[1-net.me]===o?'<em>상대</em>':'')});
  $('#ordRes').textContent='';
@@ -1044,7 +1070,7 @@ function ordSpin(v,seq,r,f){
    setTimeout(function(){
     ordTiles(function(c,o){c.classList.remove('hi');c.classList.toggle('win',o===r)});sfx('good');vib(40);
     $('#ordS').textContent='결정!';
-    $('#ordRes').textContent=(r==='rnd'?'랜덤 → ':'')+(f===0?'흑':'백')+'이 먼저 신을 고른다';
+    $('#ordRes').textContent=(r==='rnd'?'랜덤 → ':'')+(f===0?'흑':'백')+'이 먼저 신을 고릅니다';
     setTimeout(function(){netStartPickPhase(f)},1500);
    },260);return;
   }
@@ -1056,7 +1082,7 @@ function netStartPickPhase(f){
  net.ph='pick';net.first=f;if(net.me===f)net.pp=null;picks=[null,null];cfg.mode='net';step=0;
  if(net.me===f){renderPick();pkStart();show('sPick')}
  else if(net.pp&&GODS[net.pp]){picks[f]=net.pp;net.pp=null;renderPick();pkStart();show('sPick')}
- else{netView('wait');netMsg('상대가 신을 고르는 중','상대가 고르면 바로 시작된다');netConn(true);$('#nShow').textContent=net.code;show('sNet')}
+ else{netView('wait');netMsg('상대가 신을 고르는 중','상대가 고르면 바로 시작됩니다');netConn(true);$('#nShow').textContent=net.code;show('sNet')}
 }
 /* pick timer */
 function pkStart(){
@@ -1070,13 +1096,13 @@ function pkTick(){
 }
 function netChoose(id){
  pkStop();picks[net.me]=id;
- if(net.me===net.first){netEmit({t:'p1',g:id});netView('wait');netMsg('상대가 신을 고르는 중','상대가 고르면 바로 시작된다');netConn(true);$('#nShow').textContent=net.code;show('sNet')}
+ if(net.me===net.first){netEmit({t:'p1',g:id});netView('wait');netMsg('상대가 신을 고르는 중','상대가 고르면 바로 시작됩니다');netConn(true);$('#nShow').textContent=net.code;show('sNet')}
  else if(net.host){net.ph=null;startGame()}
  else{netEmit({t:'p2',g:id});netView('wait');netMsg('준비 완료','게임이 시작되길 기다리는 중...');netConn(true);$('#nShow').textContent=net.code;show('sNet')}
 }
 $('#bNet').onclick=async function(){
  unlock();netReset();net.host=false;
- show('sNet');netView('home');netMsg('온라인 대전','방 코드로 친구와 만난다');
+ show('sNet');netView('home');netMsg('온라인 대전','방 코드로 친구와 만납니다');
  var R=await netGetR();
  $('#nGo').hidden=!R;$('#nNo').hidden=!!R;
 };
@@ -1087,18 +1113,18 @@ $('#nCreate').onclick=async function(){
  net.host=true;net.me=side;picks=[null,null];
  var code,ok=false;
  for(var tr=0;tr<5&&!ok;tr++){code=String(1000+Math.floor(Math.random()*9000));try{await netJoinRoom(code);ok=true}catch(e){net.on=false}}
- if(!ok){netMsg('온라인 대전','방을 만들지 못했다. 인터넷 연결을 확인하세요');return}
- netView('wait');netConn(false);netMsg('방이 열렸다','아래 코드를 친구에게 알려주세요');$('#nShow').textContent=code;
+ if(!ok){netMsg('온라인 대전','방을 만들지 못했습니다. 인터넷 연결을 확인해 주십시오');return}
+ netView('wait');netConn(false);netMsg('방이 열렸습니다','아래 코드를 친구에게 알려 주십시오');$('#nShow').textContent=code;
 };
 $('#nJoin').onclick=async function(){
  unlock();if(!net.R)return;
  var code=($('#nCode').value||'').replace(/\D/g,'').slice(0,4);
- if(code.length!==4){_o.toast('4자리 코드를 입력하세요');return}
+ if(code.length!==4){_o.toast('4자리 코드를 입력해 주십시오');return}
  net.host=false;picks=[null,null];
- try{await netJoinRoom(code)}catch(e){net.on=false;netMsg('방을 찾지 못했다','코드와 인터넷 연결을 확인하세요');return}
+ try{await netJoinRoom(code)}catch(e){net.on=false;netMsg('방을 찾지 못했습니다','코드와 인터넷 연결을 확인해 주십시오');return}
  netView('wait');netConn(false);netMsg('연결 중...','방장을 찾는 중');$('#nShow').textContent=code;
  var tries=0;
- net.hello=setInterval(function(){tries++;netEmit({t:'hello'});if(tries>9){clearInterval(net.hello);net.hello=null;if(!net.peer){netMsg('방을 찾지 못했다','코드를 확인하고 다시 시도하세요');netReset()}}},1000);
+ net.hello=setInterval(function(){tries++;netEmit({t:'hello'});if(tries>9){clearInterval(net.hello);net.hello=null;if(!net.peer){netMsg('방을 찾지 못했습니다','코드를 확인하고 다시 시도해 주십시오');netReset()}}},1000);
  netEmit({t:'hello'});
 };
 $('#nBack').onclick=function(){netReset();show('sMenu')};
@@ -1177,12 +1203,12 @@ function setHint(){renderBars()}
 function makesFive(x,y,c){if(S.grid[y][x]!==null)return false;S.grid[y][x]={c:c,orig:null};var w=checkWin(c);S.grid[y][x]=null;return !!(w&&w.c===c)}
 function place(gx,gy){
  var me=S.cur,p=S.pl[me];S.psel=null;
- if(S.usedSkill&&makesFive(gx,gy,me)){toast('능력을 쓴 턴에는 바로 끝낼 수 없다');return false}
- if(p.mad>0&&p.madTurn!==S.turnId){var rc=jitter(gx,gy);if(S.usedSkill&&makesFive(rc[0],rc[1],me))rc=[gx,gy];if(rc[0]!==gx||rc[1]!==gy){gx=rc[0];gy=rc[1];toast('광기! 돌이 빗나갔다');shake();sfx('risk')}}
+ if(S.usedSkill&&makesFive(gx,gy,me)){toast('능력을 쓴 턴에는 바로 끝낼 수 없습니다');return false}
+ if(p.mad>0&&p.madTurn!==S.turnId){var rc=jitter(gx,gy);if(S.usedSkill&&makesFive(rc[0],rc[1],me))rc=[gx,gy];if(rc[0]!==gx||rc[1]!==gy){gx=rc[0];gy=rc[1];toast('광기! 돌이 빗나갔습니다');shake();sfx('risk')}}
  S.grid[gy][gx]={c:me,orig:null};S.last=[gx,gy];S.moves++;if(S.to)S.to[me]=0;
  sfx('clack'+me);ring(gx,gy,me?'#fff':'#e9b949');burst(gx,gy,'#e9b949',6,2.5);
  var a=analyze(gx,gy,me),gain=1,threat=a.o4+a.f4+a.o3,big=false,bl=[],bn=function(t,c,s){bl.push([t,c,s])};
- if(a.o4){sfx('open4');bn('열린 사!','#ff6b78','막을 수 없다');gain+=3;big=true}
+ if(a.o4){sfx('open4');bn('열린 사!','#ff6b78','막을 수 없습니다');gain+=3;big=true}
  else if(a.f4){sfx('four');bn('사!','#ff9f43');gain+=2}
  else if(a.o3){sfx('three');bn('열린 삼!','#ffd54a');gain+=1}
  if(threat>=2){bn('더블 위협!','#ff6b78');gain+=1;big=true}
@@ -1198,10 +1224,10 @@ function place(gx,gy){
  var empty=0;for(var y=0;y<N;y++)for(var x=0;x<N;x++)if(S.grid[y][x]===null)empty++;
  if(!empty){finishGame(null);return}
  S.placesLeft--;S.pd=(S.pd||0)+1;
- if(S.placesLeft>0){setHint();if(!isAI(me))toast('돌 '+S.placesLeft+'개 더 놓으세요',1600);if(isAI(me)){S.busy=true;setTimeout(function(){S.busy=false;aiPlace()},650)}}
+ if(S.placesLeft>0){setHint();if(!isAI(me))toast('돌 '+S.placesLeft+'개 더 놓아 주십시오',1600);if(isAI(me)){S.busy=true;setTimeout(function(){S.busy=false;aiPlace()},650)}}
  else endTurn();
 }
-var BH=1,WH=2;
+var BH=1,WH=1;
 var banner0=banner;
 function tick(p,me){
  var fired=false,keep=[],ft=[],cnt=0,titles=[];
@@ -1216,31 +1242,31 @@ function tick(p,me){
    e.cells.forEach(function(c){var q=S.grid[c[1]][c[0]];if(isSt(q)&&q.orig!=null&&q.c===me){q.c=q.orig;q.orig=null}});
    var mine=shuf(ownStones(me)).slice(0,T.zeus.strike);
    mine.forEach(function(c){S.grid[c[1]][c[0]]=null});
-   banner('낙뢰의 대가','#ffd54a','돌이 돌아가고 번개가 내 돌을 친다');
+   banner('낙뢰의 대가','#ffd54a','돌이 돌아가고 번개가 내 돌을 칩니다');
   }else if(e.t==='drag'){
    shuf(ownStones(me)).slice(0,T.hades.drag).forEach(function(o){S.grid[o[1]][o[0]]={tomb:true,ttl:T.hades.tomb}});
-   banner('저승행','#b388ff','내 돌 하나가 끌려갔다');
+   banner('저승행','#b388ff','내 돌 하나가 끌려갔습니다');
   }else if(e.t==='burn'){
    var rows={};ownStones(me).forEach(function(c){rows[c[1]]=1});
    var ks=Object.keys(rows);
    if(ks.length){var ry=+ks[Math.floor(Math.random()*ks.length)];
     for(var x=0;x<N;x++){var q=S.grid[ry][x];if(isSt(q)&&q.c===me){S.grid[ry][x]=null}}
     ring(7,ry,'#ff9f43')}
-   banner('화염의 대가','#ff9f43','내 돌이 있는 줄이 불탔다');
+   banner('화염의 대가','#ff9f43','내 돌이 있는 줄이 불탔습니다');
   }else if(e.t==='hunt'){
    shuf(ownStones(me)).slice(0,T.artemis.hunt).forEach(function(h1){kill(h1,'#cbd5e1')});
-   banner('사냥감','#cbd5e1','내 돌 하나가 사라졌다');
+   banner('사냥감','#cbd5e1','내 돌 하나가 사라졌습니다');
   }else if(e.t==='forge'){
    e.cells.forEach(function(c){var q=S.grid[c[1]][c[0]];if(isSt(q)&&q.c===me)kill(c,'#e8743b')});
-   banner('불량품 파손','#e8743b','대장간의 돌이 부서졌다');
+   banner('불량품 파손','#e8743b','대장간의 돌이 부서졌습니다');
   }else if(e.t==='betray'){
    shuf(ownStones(me)).slice(0,T.odin.betray).forEach(function(b1){S.grid[b1[1]][b1[0]].c=1-me});
-   banner('배신의 예언','#a3e635','내 돌 하나가 적에게 넘어갔다');
+   banner('배신의 예언','#a3e635','내 돌 하나가 적에게 넘어갔습니다');
   }else if(e.t==='judge'){
    ownStones(me).map(function(c){return{c:c,v:patScore(c[0],c[1],me)}}).sort(function(a,b){return b.v-a.v}).slice(0,T.anubis.judge).forEach(function(js){kill(js.c,'#2dd4bf')});
-   banner('심판의 저울','#2dd4bf','내 가장 위협적인 돌이 사라졌다');
+   banner('심판의 저울','#2dd4bf','내 가장 위협적인 돌이 사라졌습니다');
   }else if(e.t==='hang'){
-   p.mad=T.dionysus.self+1;p.madTurn=-1;banner('숙취','#d946ef','내 돌이 빗나간다')
+   p.mad=T.dionysus.self+1;p.madTurn=-1;banner('숙취','#d946ef','내 돌이 빗나갑니다')
   }
  });
  p.pend=keep;
@@ -1284,7 +1310,7 @@ function tmTick(){
 function timeUp(){
  var c=S.cur;if(!S.to)S.to=[0,0];S.to[c]++;
  if(S.to[c]>=3){S.rk='time';finishGame({c:1-c,cells:null});return}
- banner('시간 초과','#ff6b78','턴을 잃었다 ('+S.to[c]+'/3)');sfx('skip');shake();
+ banner('시간 초과','#ff6b78','턴을 잃었습니다 ('+S.to[c]+'/3)');sfx('skip');shake();
  S.dl=Date.now()+TL*1000;endTurn();
 }
 function resScene(){
@@ -1311,14 +1337,14 @@ function startTurn(){
 function viewSide(){return S.mode==='net'?S.me:(S.mode==='ai'?1-S.ai:-1)}
 function resView(wc,rk){
  var vs=viewSide(),v={t:'',s:'',bs:''},won=wc>=0&&wc===vs;
- if(wc<0){v.t='무승부';v.s='판이 가득 찼다';return v}
+ if(wc<0){v.t='무승부';v.s=rk==='nomove'?'둘 수 있는 칸이 없습니다':'판이 가득 찼습니다';return v}
  if(vs<0){v.t=PN[wc]+' 승리';
-  if(rk==='time'){v.s=PN[1-wc]+'이 시간 초과를 3번 해서 패배했다';v.bs=PN[1-wc]+' 시간 초과 패배'}
+  if(rk==='time'){v.s=PN[1-wc]+'이 시간 초과를 3번 해서 패배했습니다';v.bs=PN[1-wc]+' 시간 초과 패배'}
  }else{v.t=won?'승리':'패배';
-  if(rk==='sur'){v.s=won?'상대가 항복했다':'항복했다';v.bs=won?'상대 항복':'항복'}
-  else if(rk==='time'){v.s=won?'상대가 시간 초과를 3번 해서 패배했다':'시간 초과를 3번 해서 패배했다';v.bs=won?'상대 시간 초과':'시간 초과 패배'}
+  if(rk==='sur'){v.s=won?'상대가 항복했습니다':'항복했습니다';v.bs=won?'상대 항복':'항복'}
+  else if(rk==='time'){v.s=won?'상대가 시간 초과를 3번 해서 패배했습니다':'시간 초과를 3번 해서 패배했습니다';v.bs=won?'상대 시간 초과':'시간 초과 패배'}
  }
- if(!v.s){var g=GODS[S.pl[wc].god];v.s=g.name+'의 이름으로 '+S.moves+'수 만에 끝났다'}
+ if(!v.s){var g=GODS[S.pl[wc].god];v.s=g.name+'의 이름으로 '+S.moves+'수 만에 끝났습니다'}
  else v.s+=' · '+S.moves+'수';
  return v;
 }
@@ -1337,7 +1363,7 @@ function finishGame(w){
  setTimeout(function(){
   var v=resView(S.wc,S.rk);$('#rT').textContent=v.t;$('#rS').textContent=v.s;
   $('#rK').textContent='능력 사용  흑 '+S.pl[0].used+'회 · 백 '+S.pl[1].used+'회   |   누적 승리  흑 '+tally[0]+' : 백 '+tally[1];
-  $('#res').classList.add('on');netOv();resScene();
+  $('#res').classList.add('on');netOv();resScene();try{chalResult()}catch(e){}
  },1700);
 }
 var TARGETED={hades:1,poseidon:1,apollo:1,artemis:1};
@@ -1349,12 +1375,12 @@ function hasTarget(gid,me){
 }
 function blockReason(i){
  var p=S.pl[i];
- if(S.usedSkill)return'이번 턴엔 이미 능력을 썼다';
+ if(S.usedSkill)return'이번 턴엔 이미 능력을 썼습니다';
  if(p.lock>0)return'능력 봉인 중 ('+p.lock+'턴)';
  if(p.en<cst(i))return'마나가 부족하다 ('+p.en+'/'+cst(i)+')';
- if(!hasTarget(p.god,i))return'대상이 없다 (상대 방어막 포함)';
- if(S.placesLeft<1)return'지금은 쓸 수 없다';
- if(p.god==='dionysus'&&S.moves<2)return'첫 턴에는 쓸 수 없다';
+ if(!hasTarget(p.god,i))return'대상이 없습니다 (상대 방어막 포함)';
+ if(S.placesLeft<1)return'지금은 쓸 수 없습니다';
+ if(p.god==='dionysus'&&S.moves<2)return'첫 턴에는 쓸 수 없습니다';
  return'';
 }
 function kill(c,col){S.grid[c[1]][c[0]]=null}
@@ -1436,20 +1462,20 @@ function exec(gid,t){
  var vt=visAdd(visList(vb),1500,g.col);
  if(vt>0){var wb=S.busy;S.busy=true;setTimeout(function(){if(S&&!S.over&&!wb){S.busy=false;updateUI()}},vt)}
  S.tg=null;updateUI();setHint();
- if(S.placesLeft>1&&!isAI(me))toast('능력 발동! 돌 '+S.placesLeft+'개를 놓을 수 있다',2400);
+ if(S.placesLeft>1&&!isAI(me))toast('능력 발동! 돌 '+S.placesLeft+'개를 놓을 수 있습니다',2400);
  var w=checkWin(me);
  if(w)setTimeout(function(){finishGame(w)},800);
 }
 function handleTarget(gx,gy){
  var tg=S.tg,gid=tg.god,me=S.cur,opp=1-me,q=S.grid[gy][gx];
  if(gid==='hades'||gid==='artemis'){
-  if(!isSt(q)||q.c!==opp||S.pl[opp].shield>0){toast('상대 돌을 골라야 한다');return}
+  if(!isSt(q)||q.c!==opp||S.pl[opp].shield>0){toast('상대 돌을 골라야 합니다');return}
  }else if(gid==='poseidon'){
   var n=0;for(var y=gy-1;y<=gy+1;y++)for(var x=gx-1;x<=gx+1;x++){var s=at(x,y);if(isSt(s)&&!(s.c===opp&&S.pl[opp].shield>0))n++}
   if(!n){toast('휩쓸 돌이 없는 구역이다');return}
  }else if(gid==='apollo'){
   var m=0;for(var x2=0;x2<N;x2++){var s2=S.grid[gy][x2];if(isSt(s2)&&s2.c===opp&&S.pl[opp].shield===0)m++}
-  if(!m){toast('그 줄엔 태울 돌이 없다');return}
+  if(!m){toast('그 줄엔 태울 돌이 없습니다');return}
  }
  tg.sel=[gx,gy];sfx('sel');renderBars();
 }
@@ -1467,9 +1493,9 @@ function onSkill(i){
 function onCell(gx,gy){
  if(S.tg){handleTarget(gx,gy);return}
  var q=S.grid[gy][gx];
- if(q&&q.tomb){toast('묘비 위에는 둘 수 없다');return}
- if(q){toast('이미 돌이 있다');return}
- if(S.placesLeft>0){if(S.usedSkill&&makesFive(gx,gy,S.cur)){toast('능력을 쓴 턴에는 바로 끝낼 수 없다');return}S.psel=[gx,gy];sfx('sel');renderBars()}
+ if(q&&q.tomb){toast('묘비 위에는 둘 수 없습니다');return}
+ if(q){toast('이미 돌이 있습니다');return}
+ if(S.placesLeft>0){if(S.usedSkill&&makesFive(gx,gy,S.cur)){toast('능력을 쓴 턴에는 바로 끝낼 수 없습니다');return}S.psel=[gx,gy];sfx('sel');renderBars()}
 }
 /* ===== AI v2: light board / search / skill judgement ===== */
 var NN=N*N,AW=[],ACW=[],AWV=[0,1,6,40,600,5000],AHH=[1,8,45,300,100000],AHH2=[0,7,40,270,20000],WINV=100000;
@@ -1478,7 +1504,7 @@ var NN=N*N,AW=[],ACW=[],AWV=[0,1,6,40,600,5000],AHH=[1,8,45,300,100000],AHH2=[0,
   for(y=0;y<N;y++)for(x=0;x<N;x++){var ex=x+dx*4,ey=y+dy*4;if(ex<0||ey<0||ex>=N||ey>=N)continue;
    w=[];for(k=0;k<5;k++)w.push((y+dy*k)*N+x+dx*k);id=AW.length;AW.push(w);for(k=0;k<5;k++)ACW[w[k]].push(id)}}})();
 var LB={B:new Int8Array(NN),c0:new Int8Array(AW.length),c1:new Int8Array(AW.length),bk:new Int8Array(AW.length),nr:new Int16Array(NN),sc:0,nf:[0,0],nt:[0,0],five:[0,0],log:[]};
-var AI2={win:400,mw:150,mb:20,mc:10,me:0,dl:0,nodes:0,out:false,nf5:0,oppLeft:1,myLast:0,vn:0,vcap:80,maxD:5,budget:420,K:[16,10,8,6,5,4,4,4],
+var AI2={dec:1500,win:400,mw:150,mb:20,mc:10,me:0,dl:0,nodes:0,out:false,nf5:0,oppLeft:1,myLast:0,vn:0,vcap:80,maxD:5,budget:300,K:[16,10,8,6,5,4,4,4],
  st:{moves:0,depth:[],ms:[],nodes:[],skill:{},skMs:[],last:null,vcfWin:0,errors:0}};
 function nowMs(){try{return performance.now()}catch(e){return Date.now()}}
 function wApply(w,s){var L=LB;if(L.bk[w]>0)return;var a=L.c0[w],b=L.c1[w];
@@ -1607,8 +1633,8 @@ function athenaRule(c){
  if(c.mc.length)return null;                       /* 바로 이길 수 있으면 능력을 쓰면 오히려 손해(능력 턴엔 5목 불가) */
  if(S.pl[me].shield>0)return null;                 /* 이미 방패가 있음 */
  var lockCost=120;                                  /* 봉인 3턴 동안 능력을 못 쓰는 비용(평가 점수 단위) */
- if(twoStoneKill(me))return'공격: 돌 2개로 상대가 막을 수 없는 사를 만든다';
- if(c.oc.length===2)return'수비: 돌 2개로 상대의 두 오목 자리를 동시에 막는다';
+ if(twoStoneKill(me))return'공격: 돌 2개로 상대가 막을 수 없는 사를 만듭니다';
+ if(c.oc.length===2)return'수비: 돌 2개로 상대의 두 오목 자리를 동시에 막습니다';
  var rd=oReady(opp);
  if(rd>=1){var rk=riskOf(o.god,opp);                /* 상대 능력이 지금 쓸 수 있고, 내 돌에 닿는 능력이면 예상 손실 계산 */
   if(rk-lockCost>=100)return'방어: 상대 능력('+GODS[o.god].skill+')에 내 주요 돌이 노출됨(예상 손실 '+Math.round(rk)+' > 봉인 비용 '+lockCost+')'}
@@ -1730,6 +1756,7 @@ function aiHard(){
  else roots=genC(me,AI2.K[0]);
  if(restr){roots=roots.filter(function(x){lbSet(x,me+1);var f=LB.five[me]>0;lbSet(x,0);return!f});if(!roots.length)roots=genC(me,8)}
  if(!roots.length)return null;
+ if(!restr&&cs.length&&roots.length===1&&rootLeft===1&&!(pm.mad>0&&pm.madTurn!==S.turnId)){info.kind='forced';return fin(roots[0])}   /* 막을 칸이 하나뿐이면 더 읽지 않는다(성능) */
  bestC=roots[0];
  var order=roots.slice(),scores={};
  for(D=2;D<=AI2.maxD;D++){
@@ -1743,7 +1770,8 @@ function aiHard(){
   if(!done||cbc<0)break;
   scores=cur;bestC=cbc;bestV=cb;doneD=D;
   order=order.slice().sort(function(a,b){return(cur[b]==null?-1e9:cur[b])-(cur[a]==null?-1e9:cur[a])});
-  if(Math.abs(cb)>=WINV/2&&D>=3)break}
+  if(Math.abs(cb)>=WINV/2&&D>=3)break;
+  if(D>=4&&D<AI2.maxD&&Math.abs(cb)<WINV/2){var dec=true,kk;for(kk in cur){if(+kk!==cbc&&cur[kk]>cb-AI2.dec){dec=false;break}}if(dec)break}}   /* 최선수가 다른 후보보다 확실히 앞서면 더 깊이 읽지 않는다(성능) */
  AI2.out=false;
  /* 광기(빗나감) 상태: 놓으려던 칸 주변 3x3으로 흩어질 확률분포의 기대값이 가장 높은 칸을 고른다 */
  if(doneD&&pm.mad>0&&pm.madTurn!==S.turnId&&rootLeft===1&&Math.abs(bestV)<WINV/2){
@@ -1852,13 +1880,27 @@ function aiTurn(){
  S.busy=true;
  setTimeout(function(){if(!S||S.over)return;S.busy=false;aiPlace()},used?3000:450);
 }
+/* 안전장치: 후보 탐색이 비었을 때(예: 살아있는 돌 없이 무덤만 남은 판) 중앙 우선으로 합법적인 빈칸에 둡니다.
+   둘 수 있는 칸이 하나도 없으면 무승부로 종료(판이 가득 찬 경우와 같은 처리). 정상 후보가 있을 땐 호출되지 않습니다. */
+function aiNoCand(me){
+ var best=null,bd=1e9,x,y,d;
+ for(y=0;y<N;y++)for(x=0;x<N;x++){
+  if(S.grid[y][x]!==null)continue;                    /* 돌/무덤이 있는 칸은 불가 */
+  if(S.usedSkill&&makesFive(x,y,me))continue;         /* 능력을 쓴 턴에는 바로 5목 불가 */
+  d=Math.max(Math.abs(x-7),Math.abs(y-7))*100+Math.abs(x-7)+Math.abs(y-7);
+  if(d<bd){bd=d;best=[x,y]}
+ }
+ AI2.st.nocand=(AI2.st.nocand||0)+1;
+ if(best){AI2.st.nocandLast={moves:S.moves,pos:best,res:'place'};place(best[0],best[1]);return 'place'}
+ AI2.st.nocandLast={moves:S.moves,pos:null,res:'draw'};S.rk='nomove';finishGame(null);return 'draw'
+}
 function aiPlace(){
  if(!S||S.over)return;
  if(S.diff===2){var hp=null;try{hp=aiHard()}catch(e){AI2.st.errors++;AI2.st.lastErr=String(e&&e.stack||e);hp=null}
-  if(hp){place(hp[0],hp[1]);return}}
+  if(hp){if(place(hp[0],hp[1])!==false)return}}   /* 규칙상 거부된 수(능력 턴 5목)면 아래 기존 경로로 계속 진행(정지 방지) */
  var me=S.cur,opp=1-me,c=candidates();
  if(S.usedSkill)c=c.filter(function(p){return !makesFive(p[0],p[1],me)});
- if(!c.length){S.usedSkill=false;c=candidates();if(!c.length)return}
+ if(!c.length){S.usedSkill=false;c=candidates();if(!c.length){aiNoCand(me);return}}
  var d=S.diff;
  var sc=c.map(function(p){var a=patScore(p[0],p[1],me),df=patScore(p[0],p[1],opp),ctr=7-Math.max(Math.abs(p[0]-7),Math.abs(p[1]-7));
   return{x:p[0],y:p[1],s:a*1.05+df*.95+ctr*2+Math.random()*(d===0?600:d===1?25:2)}});
@@ -1896,9 +1938,9 @@ function renderBars(){
   if(S.over){t='게임 종료';h=''}
   else if(human){
    t=PN[i]+' 차례';
-   if(S.tg){h=S.tg.sel?'이 대상으로 '+GODS[S.tg.god].skill+' 발동하려면 확정':GODS[S.tg.god].skill+': 대상을 터치하세요'}
+   if(S.tg){h=S.tg.sel?'이 대상으로 '+GODS[S.tg.god].skill+' 발동하려면 확정':GODS[S.tg.god].skill+': 대상을 터치해 주십시오'}
    else if(S.psel)h='이 자리에 두려면 확정';
-   else h='돌을 놓을 자리를 터치하세요'+(p.mad>0&&p.madTurn!==S.turnId?' · 광기로 자리가 흔들린다':'');
+   else h='돌을 놓을 자리를 터치해 주십시오'+(p.mad>0&&p.madTurn!==S.turnId?' · 광기로 자리가 흔들립니다':'');
   }else if(sg&&S.cur===ox){t=(ai?'AI':'상대')+' 차례 ('+PN[ox]+')';h=ai?'AI가 생각하는 중...':'상대가 생각하는 중...'}
   else{t=PN[i];h=S.over?'':'상대 차례, 기다리는 중'}
   $('#cs'+i).className='sd '+(((sg&&S.cur===ox&&!S.over)?ox:i)?'w':'b');
@@ -1922,7 +1964,7 @@ function renderBars(){
 function doConfirm(i){
  unlock();
  if(!S||S.over||S.busy||S.cur!==i||isAI(i))return;
- if(S.tg){if(!S.tg.sel){toast('대상을 먼저 고르세요');return}exec(S.tg.god,S.tg.sel);return}
+ if(S.tg){if(!S.tg.sel){toast('대상을 먼저 골라 주십시오');return}exec(S.tg.god,S.tg.sel);return}
  var s=S.psel;
  if(s&&S.placesLeft>0&&S.grid[s[1]][s[0]]===null){S.psel=null;place(s[0],s[1])}
 }
@@ -1930,16 +1972,16 @@ function cancelSel(i){
  if(!S||S.cur!==i)return;
  S.tg=null;S.psel=null;updateUI();
 }
-var PENDTX={zeus:'낙뢰: 빼앗은 돌이 상대에게 돌아가고, 내 돌이 번개에 사라진다.',drag:'저승행: 내 돌이 저승으로 끌려가 묘비가 된다.',burn:'화염: 내 돌이 있는 줄 하나가 불탄다.',hunt:'사냥: 내 돌이 사냥감이 되어 사라진다.',forge:'파손: 대장간에서 만든 돌이 부서진다.',betray:'배신: 내 돌 하나가 상대 돌이 된다.',judge:'심판: 내 가장 위협적인 돌이 사라진다.',hang:'숙취: 내 돌이 놓으려던 자리에서 빗나간다.'};
+var PENDTX={zeus:'낙뢰: 빼앗은 돌이 상대에게 돌아가고, 내 돌이 번개에 사라집니다.',drag:'저승행: 내 돌이 저승으로 끌려가 묘비가 됩니다.',burn:'화염: 내 돌이 있는 줄 하나가 불탑니다.',hunt:'사냥: 내 돌이 사냥감이 되어 사라집니다.',forge:'파손: 대장간에서 만든 돌이 부서집니다.',betray:'배신: 내 돌 하나가 상대 돌이 됩니다.',judge:'심판: 내 가장 위협적인 돌이 사라집니다.',hang:'숙취: 내 돌이 놓으려던 자리에서 빗나갑니다.'};
 var DN={zeus:'낙뢰',poseidon:'턴 상실',hades:'저승행',athena:'봉인',ares:'광기',apollo:'화염',hermes:'충전 불가',artemis:'사냥감',hephaestus:'불량품 파손',odin:'배신의 예언',anubis:'심판의 저울',dionysus:'숙취'};
 function effList(i){
  var p=S.pl[i],o=[];
- if(p.shield>0)o.push({c:'g',s:'방어막 '+p.shield,d:'방어막 '+p.shield+'턴 남음: 내 돌이 상대 능력의 대상이 되지 않는다.'});
- if(p.lock>0)o.push({c:'b',s:'봉인 '+p.lock,d:'봉인 '+p.lock+'턴 남음: 내 능력을 쓸 수 없다.'});
- if(p.mad>0)o.push({c:'b',s:'광기 '+p.mad,d:'광기 '+p.mad+'턴 남음: 돌이 놓으려던 자리 주변 1칸 안으로 빗나갈 수 있다.'});
- if(p.nogain>0)o.push({c:'b',s:'충전 불가 '+p.nogain,d:'충전 불가 '+p.nogain+'턴 남음: 돌을 놓아도 마나가 쌓이지 않는다.'});
- if(p.skip>0)o.push({c:'b',s:'턴 상실 예고',d:'턴 상실: 다음 내 차례를 건너뛴다.'});
- p.pend.forEach(function(e){o.push({c:'b',s:PEND[e.t]+' ≤'+e.max+'턴',d:PENDTX[e.t]+' 최대 '+e.max+'턴 안에 발동하며 정확한 시기는 알 수 없다.'})});
+ if(p.shield>0)o.push({c:'g',s:'방어막 '+p.shield,d:'방어막 '+p.shield+'턴 남음: 내 돌이 상대 능력의 대상이 되지 않습니다.'});
+ if(p.lock>0)o.push({c:'b',s:'봉인 '+p.lock,d:'봉인 '+p.lock+'턴 남음: 내 능력을 쓸 수 없습니다.'});
+ if(p.mad>0)o.push({c:'b',s:'광기 '+p.mad,d:'광기 '+p.mad+'턴 남음: 돌이 놓으려던 자리 주변 1칸 안으로 빗나갈 수 있습니다.'});
+ if(p.nogain>0)o.push({c:'b',s:'충전 불가 '+p.nogain,d:'충전 불가 '+p.nogain+'턴 남음: 돌을 놓아도 마나가 쌓이지 않습니다.'});
+ if(p.skip>0)o.push({c:'b',s:'턴 상실 예고',d:'턴 상실: 다음 내 차례를 건너뜁니다.'});
+ p.pend.forEach(function(e){o.push({c:'b',s:PEND[e.t]+' ≤'+e.max+'턴',d:PENDTX[e.t]+' 최대 '+e.max+'턴 안에 발동하며 정확한 시기는 알 수 없습니다.'})});
  return o;
 }
 function chipHtml(i){return effList(i).map(function(e,j){return'<span class="chip '+e.c+'" data-i="'+i+'" data-j="'+j+'">'+e.s+'</span>'})}
@@ -1973,7 +2015,7 @@ function updateUI(){
  }
  renderBars();
 }
-function show(id){if(id!=='sPick')pkStop();document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id===id)});setScene(id==='sGame'?'game':'menu');window.scrollTo(0,0);if(id==='sMenu'){try{heroResize()}catch(e){}}}
+function show(id){if(id!=='sPick')pkStop();if(id==='sMenu'||id==='sSingle'||id==='sPick')chal.on=false;document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id===id)});setScene(id==='sGame'?'game':'menu');window.scrollTo(0,0);if(id==='sMenu'){try{heroResize()}catch(e){}}}
 function layoutSlots(){
  var bot=(S.mode==='ai')?cfg.side:(S.mode==='net'?S.me:0);
  [0,1].forEach(function(i){var b=i===bot;$('#pb'+i).style.order=b?5:1;$('#cb'+i).style.order=b?4:2});
@@ -1990,9 +2032,9 @@ function renderPick(){
  $('#aiOpts').hidden=two||nt||ai2;$('#pickTm').hidden=!nt;
  [].forEach.call($('#sideSeg').children,function(c){c.classList.toggle('on',+c.dataset.s===cfg.side)});
  [].forEach.call($('#diffSeg').children,function(c){c.classList.toggle('on',+c.dataset.d===cfg.diff)});
- $('#pickT').textContent=nt?'당신의 신을 고르세요':two?(step===0?'1P (흑) 의 신':'2P (백) 의 신'):ai2?'AI의 신을 고르세요':'당신의 신을 고르세요';
- $('#pickS').textContent=nt?(net.me===net.first?'먼저 고르는 쪽이다. 상대는 남은 신 중에서 고른다':'상대가 고른 신은 고를 수 없다'):two?'신을 고르면 시작 전에 상대가 고른다':ai2?'내가 고른 신은 고를 수 없다':'다음에 AI의 신을 직접 고른다';
- var h='<button class="gc rnd" data-g="rnd"><div class="emb">?</div><div class="gn">랜덤</div><div class="gs">무작위 신</div><div class="mn">운명에 맡긴다</div><p class="up">고를 수 있는 신 중 하나가 무작위로 정해진다.</p></button>';
+ $('#pickT').textContent=nt?'당신의 신을 골라 주십시오':two?(step===0?'1P (흑) 의 신':'2P (백) 의 신'):ai2?'AI의 신을 골라 주십시오':'당신의 신을 골라 주십시오';
+ $('#pickS').textContent=nt?(net.me===net.first?'먼저 고르는 쪽입니다. 상대는 남은 신 중에서 고릅니다':'상대가 고른 신은 고를 수 없습니다'):two?'신을 고르면 시작 전에 상대가 고릅니다':ai2?'내가 고른 신은 고를 수 없습니다':'다음에 AI의 신을 직접 고릅니다';
+ var h='<button class="gc rnd" data-g="rnd"><div class="emb">?</div><div class="gn">랜덤</div><div class="gs">무작위 신</div><div class="mn">운명에 맡깁니다</div><p class="up">고를 수 있는 신 중 하나가 무작위로 정해집니다.</p></button>';
  GIDS.forEach(function(id){var g=GODS[id],dis=(two&&step===1&&picks[0]===id)||(ai2&&picks[cfg.side]===id)||(nt&&picks[1-net.me]===id);
   h+='<button class="gc" data-g="'+id+'" style="--gc:'+g.col+'"'+(dis?' disabled':'')+'><div class="emb">'+g.sym+'</div><div class="gn">'+g.name+'</div><div class="gs">'+g.skill+'</div><div class="mn">마나 '+T[id].cost+' · 시작 '+(T[id].start==null?3:T[id].start)+'</div><p class="up"><i>'+g.skill+'</i>'+D(id,'up')+'</p><p class="dn"><i>'+DN[id]+'</i>'+D(id,'dn')+'</p></button>'});
  $('#godGrid').innerHTML=h;
@@ -2005,7 +2047,7 @@ function choose(id){
  if(step===0){step=1;renderPick();window.scrollTo(0,0)}else startGame();
 }
 function startGame(){
- newGame();$('#res').classList.remove('on');$('#rAgain').hidden=false;$('#rPick').hidden=false;
+ newGame();$('#res').classList.remove('on');$('#rAgain').hidden=false;$('#rPick').hidden=false;$('#rNext').hidden=true;$('#rAgain').firstChild.textContent=chal.on?'같은 상대에게 재도전':'같은 신으로 다시';$('#rPick').firstChild.textContent=chal.on?'상대 목록':'신 다시 고르기';
  show('sGame');resize();buildPB(0);buildPB(1);buildBars();layoutSlots();
  updateUI();setHint();
  banner('전쟁 개시','#e9b949',GODS[picks[0]].name+' 대 '+GODS[picks[1]].name);sfx('big');
@@ -2032,7 +2074,7 @@ $('#bDex').onclick=function(){unlock();renderDex();show('sDex')};
 $('#dexBack').onclick=function(){show('sMenu')};
 $('#pickBack').onclick=function(){if(cfg.mode==='net'){netReset();show('sMenu')}else if((cfg.mode==='2p'||cfg.mode==='ai')&&step===1){step=0;renderPick()}else show('sSingle')};
 var surT=null;
-function armSur(on){var b=$('#gmSur');b.classList.toggle('arm',on);b.firstChild.textContent=on?'정말 항복? 한 번 더 누르세요':'항복';clearTimeout(surT);if(on)surT=setTimeout(function(){armSur(false)},3000)}
+function armSur(on){var b=$('#gmSur');b.classList.toggle('arm',on);b.firstChild.textContent=on?'정말 항복? 한 번 더 눌러 주십시오':'항복';clearTimeout(surT);if(on)surT=setTimeout(function(){armSur(false)},3000)}
 $('#bMenu').onclick=function(){if(!S)return;var nt=S.mode==='net',ov=S.over;$('#gmMain').hidden=nt&&!ov;$('#gmSur').hidden=!(nt&&!ov);armSur(false);$('#gm').classList.add('on')};
 $('#gmBack').onclick=function(){$('#gm').classList.remove('on')};
 $('#gmSet').onclick=function(){openSet()};
@@ -2041,7 +2083,7 @@ $('#gmSur').onclick=function(){
  if(!$('#gmSur').classList.contains('arm')){armSur(true);return}
  armSur(false);$('#gm').classList.remove('on');
  if(!S||S.mode!=='net'||S.over)return;
- if(S.host)surrender(S.me);else{netEmit({t:'sur'});toast('항복했다')}
+ if(S.host)surrender(S.me);else{netEmit({t:'sur'});toast('항복했습니다')}
 };
 function syncVol(){$('#vBgm').value=Math.round(VOL.bgm*100);$('#vSfx').value=Math.round(VOL.sfx*100);$('#vBgmN').textContent=Math.round(VOL.bgm*100);$('#vSfxN').textContent=Math.round(VOL.sfx*100)}
 function openSet(){unlock();syncVol();$('#set').classList.add('on')}
@@ -2050,8 +2092,71 @@ $('#setClose').onclick=function(){$('#set').classList.remove('on')};
 $('#vBgm').addEventListener('input',function(){VOL.bgm=this.value/100;$('#vBgmN').textContent=this.value;applyVol();saveVol()});
 $('#vSfx').addEventListener('input',function(){VOL.sfx=this.value/100;$('#vSfxN').textContent=this.value;applyVol();saveVol()});
 $('#vSfx').addEventListener('change',function(){sfx('clack0')});
+var chal={on:false,god:null,diff:1};
+function chKey(g,d){return g+'|'+d}
+function chLoad(){try{return JSON.parse(localStorage.getItem('gods-chal')||'{}')||{}}catch(e){return{}}}
+function chGet(g,d){var n=+chLoad()[chKey(g,d)]||0;return Math.max(0,Math.min(GIDS.length-1,n))}
+function chSet(g,d,n){try{var o=chLoad();o[chKey(g,d)]=n;localStorage.setItem('gods-chal',JSON.stringify(o))}catch(e){}}
+var CH_WR={"zeus":{"poseidon":10,"hades":10,"athena":60,"ares":60,"apollo":30,"hermes":90,"artemis":50,"hephaestus":40,"odin":50,"anubis":50,"dionysus":30},"poseidon":{"zeus":90,"hades":90,"athena":0,"ares":70,"apollo":80,"hermes":10,"artemis":30,"hephaestus":10,"odin":60,"anubis":70,"dionysus":30},"hades":{"zeus":90,"poseidon":10,"athena":40,"ares":0,"apollo":60,"hermes":50,"artemis":50,"hephaestus":90,"odin":20,"anubis":20,"dionysus":100},"athena":{"zeus":40,"poseidon":100,"hades":60,"ares":90,"apollo":70,"hermes":20,"artemis":60,"hephaestus":30,"odin":30,"anubis":60,"dionysus":10},"ares":{"zeus":40,"poseidon":30,"hades":100,"athena":10,"apollo":70,"hermes":40,"artemis":0,"hephaestus":30,"odin":20,"anubis":20,"dionysus":80},"apollo":{"zeus":70,"poseidon":20,"hades":40,"athena":30,"ares":30,"hermes":50,"artemis":70,"hephaestus":90,"odin":60,"anubis":40,"dionysus":20},"hermes":{"zeus":10,"poseidon":90,"hades":50,"athena":80,"ares":60,"apollo":50,"artemis":40,"hephaestus":50,"odin":40,"anubis":70,"dionysus":50},"artemis":{"zeus":50,"poseidon":70,"hades":50,"athena":40,"ares":100,"apollo":30,"hermes":60,"hephaestus":40,"odin":80,"anubis":80,"dionysus":70},"hephaestus":{"zeus":60,"poseidon":90,"hades":10,"athena":70,"ares":70,"apollo":10,"hermes":50,"artemis":60,"odin":40,"anubis":10,"dionysus":10},"odin":{"zeus":50,"poseidon":40,"hades":80,"athena":70,"ares":80,"apollo":40,"hermes":60,"artemis":20,"hephaestus":60,"anubis":30,"dionysus":30},"anubis":{"zeus":50,"poseidon":30,"hades":80,"athena":40,"ares":80,"apollo":60,"hermes":30,"artemis":20,"hephaestus":90,"odin":70,"dionysus":90},"dionysus":{"zeus":70,"poseidon":70,"hades":0,"athena":90,"ares":20,"apollo":80,"hermes":50,"artemis":30,"hephaestus":90,"odin":70,"anubis":10}},CH_OV={"zeus":43.6,"poseidon":49.1,"hades":48.2,"athena":51.8,"ares":40.0,"apollo":47.3,"hermes":53.6,"artemis":60.9,"hephaestus":43.6,"odin":50.9,"anubis":58.2,"dionysus":52.7};
+/* 상대 순서: 내 신이 이길 확률(자동 대전 660판 기준)이 높은 상대부터, 낮은 상대가 마지막 */
+function chWr(g,o){var v=CH_WR[g]&&CH_WR[g][o];return v==null?50:v}
+function chOpp(g){return GIDS.filter(function(x){return x!==g}).sort(function(a,b){return chWr(g,b)-chWr(g,a)||CH_OV[a]-CH_OV[b]||GIDS.indexOf(a)-GIDS.indexOf(b)})}
+function chTag(g,o){var v=chWr(g,o);return v>=65?['상성 유리','tg']:(v<=35?['상성 불리','tb']:['대등','tn'])}
+var CDN=['쉬움','보통','어려움'];
+function renderChal(){
+ var d=chal.diff,h='';
+ [].forEach.call($('#chDiff').children,function(c){c.classList.toggle('on',+c.dataset.d===d)});
+ GIDS.forEach(function(id){var g=GODS[id],n=chGet(id,d),tot=GIDS.length-1,done=n>=tot;
+  h+='<button class="gc" data-g="'+id+'" style="--gc:'+g.col+'"><div class="gh"><div class="emb">'+g.sym+'</div><div><div class="gn">'+g.name+'</div><div class="gs">'+g.skill+'</div></div></div><div class="cprog'+(done?' done':'')+'">'+(done?'★ 전용 클리어':n+' / '+tot+' 꺾음')+'</div></button>';
+ });
+ $('#chGrid').innerHTML=h;
+}
+function openLad(){
+ var g=chal.god,d=chal.diff,n=chGet(g,d),opp=chOpp(g),h='';
+ $('#ladT').textContent=GODS[g].name+'의 챌린지';
+ $('#ladS').textContent=CDN[d]+' · '+(n>=opp.length?'모든 신을 꺾었습니다':(n+1)+'번째 상대 도전 중')+' ('+n+'/'+opp.length+')';
+ opp.forEach(function(o,i){var st=i<n?'ok':(i===n?'cur':'lk');
+  h+='<div class="lr '+st+'" style="--gc:'+GODS[o].col+'"><span class="no">'+(i+1)+'</span><span class="nm">'+GODS[o].name+' <small style="color:var(--muted);font-weight:400">'+GODS[o].skill+'</small></span><span class="tag '+chTag(g,o)[1]+'">'+chTag(g,o)[0]+'</span><span class="st">'+(i<n?'✓ 꺾음':(i===n?'다음 상대':'🔒'))+'</span></div>';
+ });
+ $('#ladList').innerHTML=h;
+ $('#ladGo').firstChild.textContent=n>=opp.length?'다시 도전 (마지막 상대)':(n===0?'도전 시작':'이어서 도전');
+ $('#ladReset').hidden=n===0;
+ show('sLad');
+}
+function chStart(){
+ var g=chal.god,d=chal.diff,opp=chOpp(g),n=chGet(g,d);
+ var o=opp[Math.min(n,opp.length-1)];
+ cfg.mode='ai';cfg.diff=d;cfg.side=0;picks=[g,o];step=0;
+ startGame();chal.on=true;
+ $('#rAgain').firstChild.textContent='같은 상대에게 재도전';$('#rPick').firstChild.textContent='상대 목록';
+}
+function chalResult(){
+ if(!chal.on||!S||S.mode!=='ai')return;
+ var g=chal.god,d=chal.diff,opp=chOpp(g),n=chGet(g,d),won=S.wc===cfg.side&&S.wc>=0;
+ var wasLast=n>=opp.length;
+ if(won){
+  var cur=Math.min(n,opp.length-1),nn=Math.max(n,cur+1);chSet(g,d,nn);
+  var all=nn>=opp.length;
+  $('#rAgain').hidden=true;
+  $('#rNext').hidden=all;
+  $('#rNext').firstChild.textContent='다음 상대: '+GODS[opp[nn]||opp[opp.length-1]].name;
+  $('#rK').textContent=all?'🏆 '+GODS[g].name+' 챌린지 완전 정복! ('+CDN[d]+')':'챌린지 '+nn+' / '+opp.length+' 진행 저장됨';
+ }else{
+  $('#rNext').hidden=true;$('#rAgain').hidden=false;
+  $('#rK').textContent='챌린지 '+n+' / '+opp.length+' 유지 · 같은 상대에게 다시 도전할 수 있습니다';
+ }
+}
+$('#bChal').onclick=function(){unlock();renderChal();show('sChal')};
+$('#chBack').onclick=function(){show('sSingle')};
+$('#chDiff').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;chal.diff=+b.dataset.d;renderChal()});
+$('#chGrid').addEventListener('click',function(e){var b=e.target.closest('.gc');if(!b)return;chal.god=b.dataset.g;openLad()});
+$('#ladBack').onclick=function(){renderChal();show('sChal')};
+$('#ladGo').onclick=function(){unlock();chStart()};
+$('#ladReset').onclick=function(){if(!$('#ladReset').classList.contains('arm')){$('#ladReset').classList.add('arm');$('#ladReset').textContent='정말 초기화하시겠습니까? 한 번 더 눌러 주십시오';setTimeout(function(){$('#ladReset').classList.remove('arm');$('#ladReset').textContent='이 신의 기록 초기화'},3000);return}
+ $('#ladReset').classList.remove('arm');$('#ladReset').textContent='이 신의 기록 초기화';chSet(chal.god,chal.diff,0);openLad()};
+$('#rNext').onclick=function(){$('#res').classList.remove('on');chStart()};
 $('#rAgain').onclick=function(){startGame()};
-$('#rPick').onclick=function(){$('#res').classList.remove('on');S=null;step=0;picks=[null,null];renderPick();show('sPick')};
+$('#rPick').onclick=function(){if(chal.on){$('#res').classList.remove('on');S=null;openLad();return}$('#res').classList.remove('on');S=null;step=0;picks=[null,null];renderPick();show('sPick')};
 $('#rMenu').onclick=function(){$('#res').classList.remove('on');S=null;show('sMenu')};
 ['pointerdown','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,unlock,{passive:true})});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)unlock()});
